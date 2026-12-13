@@ -288,7 +288,7 @@ Minor keys: `Am`, `Em`, `Bm`, `F#m`, `C#m`, `G#m`, `D#m`, `A#m`, `Dm`, `Gm`, `Cm
 
 ### Time Signatures
 
-Supported: `4/4`, `3/4`, `2/4`, `6/8`
+Supported: `4/4`, `3/4`, `2/4`, `6/8`, `6/4`
 
 ```tsx
 <RiffScore config={{

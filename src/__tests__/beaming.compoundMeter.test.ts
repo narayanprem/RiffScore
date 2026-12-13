@@ -63,6 +63,8 @@ describe('getBeamBeatQuants (first-principles beat sizing)', () => {
     expect(getBeamBeatQuants('6/8')).toBe(24);
     expect(getBeamBeatQuants('9/8')).toBe(24);
     expect(getBeamBeatQuants('12/8')).toBe(24);
+    // dotted half = three quarters = 48 quants
+    expect(getBeamBeatQuants('6/4')).toBe(48);
     // dotted eighth = three sixteenths = 12 quants
     expect(getBeamBeatQuants('6/16')).toBe(12);
   });
@@ -114,6 +116,16 @@ describe('compound meter beaming', () => {
       ['e4', 'e5', 'e6'],
       ['e7', 'e8', 'e9'],
       ['e10', 'e11', 'e12'],
+    ]);
+  });
+
+  test('6/4: twelve eighths beam into TWO groups of six', () => {
+    const events = makeEvents(12, 'eighth');
+    const groups = groupIds(events, '6/4');
+
+    expect(groups).toEqual([
+      ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'],
+      ['e7', 'e8', 'e9', 'e10', 'e11', 'e12'],
     ]);
   });
 
