@@ -12,6 +12,7 @@ import {
 import { SetGrandStaffCommand } from '@/commands/SetGrandStaffCommand';
 import { SetTimeSignatureCommand } from '@/commands/SetTimeSignatureCommand';
 import { Command } from '@/commands/types';
+import { getBarLengths } from '@/services/MeasureTiming';
 import { getPlaybackOrder } from '@/services/repeats/PlaybackOrder';
 import { Measure, Score, ScoreEvent } from '@/types';
 import { sumQuants } from '@/utils/tuplet';
@@ -201,6 +202,31 @@ describe('a new meter', () => {
     };
     const { staves } = apply(new SetTimeSignatureCommand('6/4'), withPickup);
     expect(staves[0].measures.map((measure) => !!measure.isPickup)).toEqual([true, false, true]);
+  });
+
+  test('a last measure that goes back is short like the others', () => {
+    const repeated = { ...score(), repeatSigns: [start(1), end(2)] };
+    const { staves, repeatSigns } = apply(new SetTimeSignatureCommand('3/4'), repeated);
+    expect(repeatSigns).toEqual([start(2), end(4)]);
+    expect(staves[0].measures.map((measure) => !!measure.isPickup)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  test.each([
+    ['one measure becomes two', '4/4', '3/4', [['C4', 'D4', 'E4', 'F4']], [48, 16]],
+    ['two measures become one', '2/4', '4/4', [['C4', 'D4'], ['E4']], [64]],
+  ])('the last measure with its sign when %s', (_, timeSignature, meter, bars, spans) => {
+    const base = { ...score(), timeSignature, repeatSigns: [end(bars.length - 1)] };
+    const measures = bars.map((pitches, m) => quarters(`m${m}`, pitches));
+    measures[bars.length - 1].isPickup = bars.length > 1;
+    const before = { ...base, staves: [{ ...base.staves[0], measures }] };
+    const after = apply(new SetTimeSignatureCommand(meter), before);
+    expect(getBarLengths(after).map(({ span }) => span)).toEqual(spans);
   });
 
   test('what is past the end of the score is let go', () => {

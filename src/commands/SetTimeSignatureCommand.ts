@@ -87,10 +87,15 @@ export class SetTimeSignatureCommand implements Command {
     lengths.forEach((length, section) => newBounds.push(newBounds[section] + length));
 
     // A section the music does not fill goes straight on into the next one, so its last bar is
-    // short. The last of all is so only if it was meant to be (it gives back the pickup).
+    // short. The last of all is so only if it goes back, or was meant to be (it gives back the
+    // pickup), and never alone: a single bar is an unfinished score.
     const capacity = getMeasureCapacity(this.newSignature);
-    const endsShort =
+    const goesBack = score.repeatSigns?.some(
+      ({ type, measureIndex }) => type === 'end' && measureIndex === measureCount - 1
+    );
+    const givesBackPickup =
       measureCount > 1 && score.staves.some((staff) => staff.measures.at(-1)?.isPickup);
+    const endsShort = newStaves[0].measures.length > 1 && (goesBack || givesBackPickup);
     newBounds.slice(1, endsShort ? undefined : -1).forEach((bound) => {
       const bar = newStaves.map((staff) => staff.measures[bound - 1]);
       if (isBarUnderFull(bar, capacity)) bar.forEach((measure) => (measure.isPickup = true));
