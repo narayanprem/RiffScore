@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Export no longer fails on a score whose `metadata` has no title.
 - MusicXML and ABC import keep every bar that is shorter than the meter at its length, not only a pickup, and export no longer fills it with rests: a bar cut in two by a repeat sign, or a last bar that gives back the length of the pickup.
 - A MusicXML or ABC file that names no tempo no longer comes back from export with an invented one. `score.bpm` is now optional and stays absent, and the toolbar and playback use 120 until `setBpm` sets a tempo.
+- Text that is not a chord no longer deletes the chord it was typed over: Enter and a click elsewhere keep the old chord, as Tab did.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

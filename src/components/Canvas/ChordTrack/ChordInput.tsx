@@ -81,12 +81,8 @@ export const ChordInput = memo(function ChordInput({
       if (result.ok) {
         onComplete(result.symbol);
       } else {
-        // Silently fail: treat invalid as empty/delete
-        if (onDelete) {
-          onDelete();
-        } else {
-          onCancel();
-        }
+        // Silently fail: an existing chord stays as it was
+        onCancel();
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
@@ -144,12 +140,8 @@ export const ChordInput = memo(function ChordInput({
     if (result.ok) {
       onComplete(result.symbol);
     } else {
-      // Silently fail: treat invalid as empty/cancel
-      if (onDelete) {
-        onDelete();
-      } else {
-        onCancel();
-      }
+      // Silently fail: an existing chord stays as it was
+      onCancel();
     }
   };
 
