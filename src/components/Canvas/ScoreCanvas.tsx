@@ -865,8 +865,9 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
         const targetStaff = staffIndexParam !== undefined ? staffIndexParam : 0;
         handleNoteSelection(measureIndex, eventId, noteId, targetStaff, isMulti);
       }
+      setPreviewNote(null);
     },
-    [handleNoteSelection]
+    [handleNoteSelection, setPreviewNote]
   );
 
   const memoizedOnDragStart = useCallback(
