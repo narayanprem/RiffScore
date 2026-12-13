@@ -20,7 +20,7 @@ import { ApplyTupletCommand } from '@/commands/TupletCommands';
 import { RemoveTupletCommand } from '@/commands/RemoveTupletCommand';
 import { UpdateNoteCommand } from '@/commands/UpdateNoteCommand';
 import { AddMeasureCommand } from '@/commands/MeasureCommands';
-import { isValidPitch, parseDuration, show } from '@/utils/validation';
+import { isBag, isValidPitch, parseDuration, show } from '@/utils/validation';
 import { refuse } from '@/refusals';
 import { noteId, eventId as createEventId } from '@/utils/id';
 import { createNotePayload } from '@/utils/entry';
@@ -46,7 +46,8 @@ type EntryMethodNames =
   | 'unmakeTuplet'
   | 'toggleTie'
   | 'setTie'
-  | 'setInputMode';
+  | 'setInputMode'
+  | 'setEntry';
 
 // ============================================================================
 // Internal Types
@@ -1144,6 +1145,37 @@ export const createEntryMethods = (
         // useScoreAPI handles the result for this delegation
         ctx.setInputMode(mode);
       }
+      return this;
+    },
+
+    setEntry(entry) {
+      /** @tested src/__tests__/ScoreAPI.setEntry.test.tsx */
+      const refuseEntry = (message: string) => {
+        setResult({
+          method: 'setEntry',
+          ...refuse('INVALID_DURATION', { message, details: { entry } }),
+        });
+        return this;
+      };
+      if (!isBag(entry)) return refuseEntry(`Expected { duration?, dotted? }, got ${show(entry)}`);
+
+      // Both fields are checked before either is set.
+      const duration = entry.duration === undefined ? undefined : parseDuration(entry.duration);
+      if (duration === null) return refuseEntry(`Invalid duration: ${show(entry.duration)}`);
+      const { dotted } = entry;
+      if (dotted !== undefined && typeof dotted !== 'boolean') {
+        return refuseEntry(`Invalid dot: ${show(dotted)}. Expected true or false.`);
+      }
+
+      ctx.setEntry({ duration, dotted });
+      const { activeDuration, isDotted } = ctx.getEntryState();
+      setResult({
+        ok: true,
+        status: 'info',
+        method: 'setEntry',
+        message: `Next note set to ${isDotted ? 'dotted ' : ''}${activeDuration}`,
+        details: { duration: activeDuration, dotted: isDotted },
+      });
       return this;
     },
   };

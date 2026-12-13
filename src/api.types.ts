@@ -342,6 +342,17 @@ export interface MusicEditorAPI {
    * @status implemented
    */
   setInputMode(mode: 'note' | 'rest'): this;
+  /**
+   * Set the length and the dot of the next note entered in the editor (a click on the staff, Enter,
+   * MIDI), as the toolbar's duration buttons do. A field left out stays as it is. Never changes the
+   * score, the history or the selection: for selected notes use {@link MusicEditorAPI.setDuration}.
+   *
+   * @param entry.duration - A note value, as for {@link MusicEditorAPI.addNote}. An unknown one, or a
+   *   `dotted` that is not a boolean, is refused with `INVALID_DURATION` and neither field changes.
+   * @param entry.dotted - Whether the note is dotted
+   * @status implemented
+   */
+  setEntry(entry: { duration?: string; dotted?: boolean }): this;
 
   // --- Modification (Update) ---
   /**

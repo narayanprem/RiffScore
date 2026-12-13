@@ -40,6 +40,18 @@ export const useEditorTools = () => {
     return newState;
   };
 
+  /**
+   * Sets the length and the dot to given values, as a host's own toolbar does. What is left out
+   * stays as it is.
+   */
+  const setEntry = (entry: { duration?: string; dotted?: boolean }) => {
+    if (entry.duration !== undefined) handleDurationChange(entry.duration);
+    if (entry.dotted !== undefined) {
+      setIsDotted(entry.dotted);
+      setUserSelectedDotted(entry.dotted);
+    }
+  };
+
   const handleAccidentalToggle = (type: 'flat' | 'natural' | 'sharp' | null) => {
     const newState = activeAccidental === type ? null : type;
     setActiveAccidental(newState);
@@ -72,6 +84,7 @@ export const useEditorTools = () => {
     userSelectedDotted,
     handleDurationChange,
     handleDotToggle,
+    setEntry,
     handleAccidentalToggle,
     handleTieToggle,
     // New: Input mode
