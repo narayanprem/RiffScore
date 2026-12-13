@@ -111,6 +111,7 @@ const RiffScoreInner: React.FC<RiffScoreProps> = ({
     () => ({
       pointerEvents: config.interaction.isEnabled ? ('auto' as const) : ('none' as const),
       userSelect: 'none' as const,
+      WebkitUserSelect: 'none' as const, // Safari knows only this name
     }),
     [config.interaction.isEnabled]
   );

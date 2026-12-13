@@ -158,27 +158,17 @@ const ChordGroup: React.FC<ChordGroupProps> = ({
     [isGhost, onDragStart, onSelectNote, onNoteHover, measureIndex, eventId, staffIndex]
   );
 
-  // Click on the Chord (stem area)
+  // Click on the Chord (stem area). It selects and starts no drag: the button is up by now, so no
+  // release would come to end one.
   const handleGroupClick = useCallback(
     (e: React.MouseEvent) => {
-      if (isGhost || !onDragStart) return;
+      if (isGhost || !onSelectNote) return;
       e.stopPropagation();
       const isModifier = e.metaKey || e.ctrlKey;
-
-      const screenToLocal = createScreenToSvgTransform(e.currentTarget) ?? undefined;
-      onDragStart({
-        measureIndex,
-        eventId,
-        noteId: notes[0]?.id ?? '',
-        startPitch: notes[0]?.pitch ?? '',
-        startY: screenToLocal?.(e.clientX, e.clientY).y ?? e.clientY,
-        screenToLocal,
-        isMulti: isModifier,
-        selectAllInEvent: !isModifier,
-        staffIndex,
-      });
+      const noteId = isModifier ? (notes[0]?.id ?? null) : null; // null: the whole chord
+      onSelectNote(measureIndex, eventId, noteId, staffIndex, isModifier);
     },
-    [isGhost, onDragStart, measureIndex, eventId, staffIndex, notes]
+    [isGhost, onSelectNote, measureIndex, eventId, staffIndex, notes]
   );
 
   // --- 4. Render Decisions ---

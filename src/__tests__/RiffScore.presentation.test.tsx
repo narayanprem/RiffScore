@@ -1,5 +1,6 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access -- These integration checks inspect SVG viewBoxes, scoped CSS variables, and canvas chrome across two simultaneous editors. */
 import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { RiffScore } from '../RiffScore';
 import type { DeepPartial, RiffScoreConfig } from '../types';
@@ -34,6 +35,13 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('RiffScore presentation configuration', () => {
+  it('keeps a long press from selecting the music as text, in Safari too', () => {
+    // Read from markup: jsdom does not know the prefixed property.
+    expect(renderToStaticMarkup(<RiffScore id="snippet" config={config} />)).toContain(
+      'user-select:none;-webkit-user-select:none'
+    );
+  });
+
   it('renders real, editable notation without chrome or a preamble, and keeps themes isolated', () => {
     const originalGlobal =
       document.documentElement.style.getPropertyValue('--riff-color-score-note');

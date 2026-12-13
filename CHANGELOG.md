@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A chord symbol can stand inside a held note or rest. `addChord` accepts it, and MusicXML import and export keep it in place with `<offset>` instead of moving or dropping it. Two different symbols on one beat in a MusicXML file are reported.
 - Chord names are no longer changed in silence: `G7b9`, `C7sus4`, `Cmaj9` and other altered, suspended and added tones are kept, heard, shown in every notation and written to MusicXML. `C7M`, `Bº`, `Bm7(b5)`, `G7(9)`, `C7(4)`, `E7(#5)` and similar spellings are understood. A name that cannot be held is refused with `CHORD_INVALID_QUALITY`, or reported on import. The text a MusicXML file gives a chord (`<kind text>`) is kept and written back.
 - Chord symbols stay with their notes in a new time signature. Those whose old place held no note were dropped, and the others stood over other music.
+- A click on the stem, flag, accidental or dot of a note no longer leaves the note hanging on the mouse, where the next move (or the next tap on a touch screen) changed its pitch.
+- A long press on the score in Safari on an iPad or iPhone selects the note instead of opening the menu for text.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18
