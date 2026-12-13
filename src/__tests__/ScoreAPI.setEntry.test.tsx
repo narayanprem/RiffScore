@@ -1,5 +1,6 @@
 /**
- * setEntry: the length and the dot of the next entered note, set from outside the editor.
+ * setEntry: the length, the dot and the accidental of the next entered note, set from outside the
+ * editor.
  *
  * Entry runs through real pointer input on the staff, so these tests cover what a host with its own
  * toolbar sees: the ghost under the mouse, and what a click then enters.
@@ -45,6 +46,11 @@ const bars = () =>
       measure.events.map((event) => `${event.duration}${event.dotted ? '.' : ''}`)
     );
 
+const pitches = () =>
+  api()
+    .getScore()
+    .staves[0].measures[1].events.map((event) => event.notes[0].pitch);
+
 const mount = (abc = TWO_BARS, config: DeepPartial<RiffScoreConfig> = {}): UserEvent => {
   render(
     <RiffScore
@@ -61,12 +67,14 @@ const hover = async (
   user: UserEvent,
   bar: number,
   type: HitZone['type'],
-  index: number
+  index: number,
+  staff = 0
 ): Promise<void> => {
-  const { hitZones } = calculateScoreLayout(api().getScore()).staves[0].measures[bar].legacyLayout!;
+  const layout = calculateScoreLayout(api().getScore());
+  const { hitZones } = layout.staves[staff].measures[bar].legacyLayout!;
   const zone = hitZones.find((candidate) => candidate.type === type && candidate.index === index)!;
   await user.pointer({
-    target: screen.getByTestId(`measure-hit-area-0-${bar}`),
+    target: screen.getByTestId(`measure-hit-area-${staff}-${bar}`),
     coords: {
       clientX: (zone.startX + Math.min(zone.endX, zone.startX + 20)) / 2,
       clientY: POINTER_Y,
@@ -145,7 +153,7 @@ describe('setEntry and the next clicked note', () => {
     const user = mount();
     act(() => {
       api().setEntry({ duration: 'half' }).setEntry({ dotted: true });
-      expect(api().result.details).toEqual({ duration: 'half', dotted: true });
+      expect(api().result.details).toEqual({ duration: 'half', dotted: true, accidental: null });
     });
     await hover(user, 1, 'APPEND', 1);
     await clickHere(user);
@@ -180,6 +188,107 @@ describe('setEntry and the next clicked note', () => {
   });
 });
 
+describe('setEntry and the accidental of the next clicked note', () => {
+  /** The same two bars in G major; the pointer is at the height of an F. */
+  const IN_G = TWO_BARS.replace('K:C', 'K:G');
+
+  /** Enters a note at the end of the second bar, which holds `count` events. */
+  const enter = async (user: UserEvent, count: number): Promise<void> => {
+    await hover(user, 1, 'APPEND', count);
+    await clickHere(user);
+  };
+
+  test.each([
+    ['a sharp', TWO_BARS, 'sharp', 'F#4'],
+    ['a flat', TWO_BARS, 'flat', 'Fb4'],
+    ['a natural against the key', IN_G, 'natural', 'F4'],
+    ['none, so the key decides', IN_G, null, 'F#4'],
+  ] as const)('enters %s', async (_name, abc, accidental, expected) => {
+    const user = mount(abc);
+    setEntry({ accidental });
+    await enter(user, 1);
+    expect(pitches()).toEqual([expect.any(String), expected]);
+  });
+
+  test('a ghost under a resting mouse takes it, and gives it back to the key', async () => {
+    const user = mount(IN_G);
+    await hover(user, 1, 'APPEND', 1);
+    const seen = (['flat', 'natural', 'sharp', null] as const).map((accidental) => {
+      setEntry({ accidental });
+      return ghost()?.pitch;
+    });
+    expect(seen).toEqual(['Fb4', 'F4', 'F#4', 'F#4']);
+    setEntry({ accidental: 'natural' });
+    setEntry({ duration: 'half' });
+    expect(ghost()).toMatchObject({ pitch: 'F4', duration: 'half' });
+    await clickHere(user);
+    expect(pitches()[1]).toBe('F4');
+  });
+
+  test('stays for the notes after it', async () => {
+    const user = mount();
+    setEntry({ accidental: 'sharp' });
+    await enter(user, 1);
+    await enter(user, 2);
+    expect(pitches()).toEqual(['A4', 'F#4', 'F#4']);
+  });
+
+  test('null gives a ghost back to the key of its own staff, also one set in the same turn', async () => {
+    const user = mount('X:1\nM:4/4\nL:1/4\nV:1\nV:2\nK:C\nV:1\nE G |]\nV:2\nE G |]');
+    act(() => {
+      const score = api().getScore();
+      const [top, lower] = score.staves;
+      api().loadScore({ ...score, staves: [top, { ...lower, keySignature: 'D' }] });
+    });
+    await hover(user, 0, 'APPEND', 2, 1);
+    setEntry({ accidental: 'natural' });
+    expect(ghost()).toMatchObject({ staffIndex: 1, pitch: 'F4' });
+    setEntry({ accidental: null });
+    expect(ghost()?.pitch).toBe('F#4');
+
+    await hover(user, 0, 'APPEND', 2);
+    expect(ghost()).toMatchObject({ staffIndex: 0, pitch: 'F4' });
+    act(() => {
+      api().setKeySignature('G').setEntry({ accidental: null });
+    });
+    expect(ghost()?.pitch).toBe('F#4');
+  });
+
+  test('drops the accidental that the last selected note left behind', async () => {
+    const user = mount('X:1\nM:4/4\nL:1/4\nK:C\n^E G | A |]');
+    act(() => {
+      api().select(0, 0, 0);
+    });
+    act(() => {
+      api().deselectAll();
+    });
+    await hover(user, 1, 'APPEND', 1);
+    expect(ghost()?.pitch).toBe('F#4');
+    setEntry({ accidental: null });
+    await clickHere(user);
+    expect(pitches()[1]).toBe('F4');
+  });
+
+  test('reports it, and calls of one turn build on each other', () => {
+    mount();
+    act(() => {
+      api().setEntry({ accidental: 'flat' }).setEntry({ dotted: true });
+      expect(api().result).toMatchObject({
+        ok: true,
+        details: { duration: 'quarter', dotted: true, accidental: 'flat' },
+      });
+    });
+  });
+
+  test.each([['doubleSharp'], ['#'], [true]])('refuses %p and changes nothing', (accidental) => {
+    mount();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    setEntry({ duration: 'half', accidental } as never);
+    expect(api().result).toMatchObject({ ok: false, method: 'setEntry', code: 'INVALID_PITCH' });
+    expect(context.tools).toMatchObject({ activeDuration: 'quarter', activeAccidental: null });
+  });
+});
+
 describe('setEntry leaves everything else alone', () => {
   test('with notes selected: score, history and selection stay', async () => {
     const user = mount();
@@ -189,7 +298,7 @@ describe('setEntry leaves everything else alone', () => {
     const score = api().getScore();
     const selection = api().getSelection();
     const revision = api().getRevision();
-    setEntry({ duration: 'half', dotted: true });
+    setEntry({ duration: 'half', dotted: true, accidental: 'sharp' });
     expect(api().getScore()).toBe(score);
     expect(api().getRevision()).toBe(revision);
     expect(context.state.history).toHaveLength(0);

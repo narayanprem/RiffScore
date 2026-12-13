@@ -542,18 +542,19 @@ describe('Cookbook: Editing Recipes', () => {
   });
 
   /**
-   * Recipe: Choose the Length of the Next Clicked Note (setEntry)
+   * Recipe: Choose the Length and Accidental of the Next Clicked Note (setEntry)
    */
-  test('setEntry - keeps the length when only the dot changes', () => {
+  test('setEntry - keeps what is left out', () => {
     render(<RiffScore id="cookbook-entry" />);
     const score = getAPI('cookbook-entry');
 
     act(() => {
       score.setEntry({ duration: 'half', dotted: true });
       score.setEntry({ dotted: false });
+      score.setEntry({ accidental: 'sharp' });
     });
 
-    expect(score.result.details).toEqual({ duration: 'half', dotted: false });
+    expect(score.result.details).toEqual({ duration: 'half', dotted: false, accidental: 'sharp' });
   });
 });
 

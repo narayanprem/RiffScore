@@ -184,7 +184,7 @@ score.selectAll('measure')
    .setInputMode('rest');  // Switch to rest entry mode
 ```
 
-### Choose the Length of the Next Clicked Note
+### Choose the Length and Accidental of the Next Clicked Note
 
 ```javascript
 const score = window.riffScore.active;
@@ -192,6 +192,7 @@ const score = window.riffScore.active;
 // From your own toolbar: the ghost note and the next click take it, selected notes do not
 score.setEntry({ duration: 'half', dotted: true });
 score.setEntry({ dotted: false });  // still a half note
+score.setEntry({ accidental: 'sharp' });  // null: back to the key signature
 ```
 
 ### Repeat a Section with Endings
