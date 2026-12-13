@@ -217,6 +217,7 @@ riffscore/
 │   │   ├── ChangePitchCommand.ts
 │   │   ├── DeleteEventCommand.ts
 │   │   ├── DeleteNoteCommand.ts
+│   │   ├── EventBatchCommand.ts
 │   │   ├── LoadScoreCommand.ts
 │   │   ├── MeasureCommands.ts
 │   │   ├── RemoveTupletCommand.ts
@@ -761,6 +762,7 @@ flowchart TD
 | `ChangePitchCommand` | Change single note pitch |
 | `DeleteEventCommand` | Remove entire event |
 | `DeleteNoteCommand` | Remove note from chord |
+| `EventBatchCommand` | Several event commands as one edit; chord symbols move once |
 | `LoadScoreCommand` | Load complete score |
 | `MeasureCommands` | Add/delete measures |
 | `RemoveTupletCommand` | Remove tuplet grouping |

@@ -9,6 +9,7 @@
 
 import type { ChordSymbol, Measure, Score } from '@/types';
 import { getNoteDuration, isReservedSlot } from '@/utils/core';
+import type { ChordPosition } from '@/utils/chord/queries';
 import { getMeasureCapacity } from '@/constants';
 
 /**
@@ -174,4 +175,118 @@ export const shiftChordsForDeletedMeasure = (
   return chordTrack
     .filter((chord) => chord.measure !== deletedIndex)
     .map((chord) => (chord.measure > deletedIndex ? { ...chord, measure: chord.measure - 1 } : chord));
+};
+
+// ============================================================================
+// FOLLOWING EVENTS INSIDE A MEASURE
+// ============================================================================
+
+/** Each event of a measure with the anchor position it starts on, in order. */
+const getEventStarts = (measure: Measure): { id: string; start: number }[] => {
+  let quant = 0;
+  return measure.events.map((event) => {
+    const start = quantizeChordAnchor(quant);
+    quant += getNoteDuration(event.duration, event.dotted, event.tuplet);
+    return { id: event.id, start };
+  });
+};
+
+/**
+ * Where a chord over the music of `measure` goes once the events of that measure start at
+ * `landed`: it keeps its distance from the last surviving event before it (from the bar line, if
+ * there is none). When the next surviving event now starts there or earlier, the time the chord
+ * stood on is gone, and it goes to that event.
+ */
+const followEvents = (
+  chord: ChordSymbol,
+  measure: Measure,
+  landed: Map<string, ChordPosition>
+): ChordPosition => {
+  const stood = quantizeChordAnchor(chord.quant);
+  const survivors = getEventStarts(measure).filter(({ id }) => landed.has(id));
+  const before = survivors.filter(({ start }) => start <= stood).pop();
+  const after = survivors.find(({ start }) => start > stood);
+
+  const origin = before ? landed.get(before.id)! : { measure: chord.measure, quant: 0 };
+  const quant = quantizeChordAnchor(origin.quant + stood - (before?.start ?? 0));
+  const next = after && landed.get(after.id)!;
+  return next?.measure === origin.measure && next.quant <= quant
+    ? next
+    : { measure: origin.measure, quant };
+};
+
+/**
+ * Move the chords with the notes after an edit inside a measure.
+ *
+ * Anchors are measure-local, so an edit that moves the later events of a measure (a delete, a new
+ * length, an insert, a tuplet made or removed) would leave every later chord over other notes, or
+ * over none. The rule is that each note which survives keeps the harmony that sounded over it:
+ * - a chord goes where its event goes, and one inside a held note keeps its distance from the
+ *   start of that note;
+ * - a chord whose time is gone (its note was deleted, or no longer lasts that long) goes to the
+ *   event that now stands there, unless that one brings its own chord: of several, the last counts;
+ * - a chord over the empty room at the end of a measure stays on its beat, as nothing moves there,
+ *   but gives way to one that comes with a note. The chord of a deleted last note ends up so;
+ * - where another staff has notes in the measure and was not edited, the beats have not moved, and
+ *   neither does any chord.
+ *
+ * @param before - Score before the edit; its chord track is the one that is moved
+ * @param after - Score after the edit, with the same staves
+ * @returns `after` with the chord track of `before`, moved (the very same track if nothing moved)
+ *
+ * @tested src/__tests__/commands/chordReanchor.test.ts
+ */
+export const moveChordsWithEvents = (before: Score, after: Score): Score => {
+  const { chordTrack } = before;
+  if (!chordTrack?.length) return after;
+
+  const isEdited = (staffIndex: number, measureIndex: number): boolean =>
+    before.staves[staffIndex].measures[measureIndex] !==
+    after.staves[staffIndex].measures[measureIndex];
+
+  // Where each event of the edited measures starts now, by its id: it may be in another measure.
+  const landedByStaff = after.staves.map((staff, staffIndex) => {
+    const landed = new Map<string, ChordPosition>();
+    staff.measures.forEach((measure, measureIndex) => {
+      if (!isEdited(staffIndex, measureIndex)) return;
+      for (const { id, start } of getEventStarts(measure)) {
+        if (id) landed.set(id, { measure: measureIndex, quant: start });
+      }
+    });
+    return landed;
+  });
+
+  const untouched: ChordSymbol[] = []; // chords of measures whose beats have not moved
+  const placed = new Map<string, ChordSymbol>(); // the others, by the position they come to
+
+  for (const chord of chordTrack) {
+    const bars = before.staves.map((staff) => staff.measures[chord.measure]);
+    const edited = bars.findIndex((_, staffIndex) => isEdited(staffIndex, chord.measure));
+    const isHeld = bars.some(
+      (bar, staffIndex) =>
+        !isEdited(staffIndex, chord.measure) && bar?.events.some((event) => !event.isRest)
+    );
+    if (edited === -1 || isHeld) {
+      untouched.push(chord);
+      continue;
+    }
+
+    const stood = { measure: chord.measure, quant: quantizeChordAnchor(chord.quant) };
+    const isOverMusic = stood.quant < quantizeChordAnchor(getMeasureSpan(bars[edited]));
+    const { measure, quant } = isOverMusic
+      ? followEvents(chord, bars[edited], landedByStaff[edited])
+      : stood;
+    const key = `${measure}:${quant}`;
+    if (!isOverMusic && placed.has(key)) continue;
+    const stays = measure === stood.measure && quant === stood.quant;
+    placed.set(key, stays ? chord : { ...chord, measure, quant });
+  }
+
+  const moved = [...untouched, ...placed.values()].sort(
+    (a, b) => a.measure - b.measure || a.quant - b.quant
+  );
+  const isSame =
+    moved.length === chordTrack.length && moved.every((chord, i) => chord === chordTrack[i]);
+  const next = isSame ? chordTrack : moved;
+  return next === after.chordTrack ? after : { ...after, chordTrack: next };
 };

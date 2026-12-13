@@ -38,6 +38,7 @@ Modify the `Score` object (notes, measures, key signatures, etc.):
 | `ChromaticTransposeCommand` | Chromatic transposition by semitones |
 | `DeleteEventCommand` | Remove entire event |
 | `DeleteNoteCommand` | Remove note from chord |
+| `EventBatchCommand` | Run several event commands as one edit (overwrite entry, insert overflow) |
 | `TransposeSelectionCommand` | Diatonic transposition by steps |
 | `UpdateEventCommand` | Update event properties |
 | `UpdateNoteCommand` | Update note properties |
@@ -212,6 +213,21 @@ execute(state: Score): Score {
   // ... proceed with mutation
 }
 ```
+
+### Chord Symbols
+
+A command that moves the later events of a measure takes the chord track along, and keeps the
+previous track for undo:
+
+```typescript
+execute(score: Score): Score {
+  this.previousChordTrack = score.chordTrack;
+  const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => { ... });
+  return moveChordsWithEvents(score, edited);
+}
+```
+
+See [Data Model: Chord Symbols](./DATA_MODEL.md#5a-chord-symbols) for where a chord goes.
 
 ---
 

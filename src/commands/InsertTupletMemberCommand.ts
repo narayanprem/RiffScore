@@ -1,6 +1,7 @@
 import { Command } from './types';
-import { Score, ScoreEvent } from '@/types';
+import { Score, ScoreEvent, ChordSymbol } from '@/types';
 import { updateMeasure } from '@/utils/commandHelpers';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 import { cloneEvent, getTupletRun, insertTupletMember } from '@/utils/tupletEdit';
 
 /**
@@ -20,6 +21,7 @@ export class InsertTupletMemberCommand implements Command {
   private runStart = -1;
   private runSnapshot: ScoreEvent[] | null = null;
   private didInsert = false;
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   constructor(
     private measureIndex: number,
@@ -30,7 +32,8 @@ export class InsertTupletMemberCommand implements Command {
   ) {}
 
   execute(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    this.previousChordTrack = score.chordTrack;
+    const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const anchorIdx = measure.events.findIndex((e) => e.id === this.anchorEventId);
       if (anchorIdx < 0) return false;
       const run = getTupletRun(measure.events, anchorIdx);
@@ -49,13 +52,14 @@ export class InsertTupletMemberCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return moveChordsWithEvents(score, edited);
   }
 
   undo(score: Score): Score {
     if (!this.didInsert || !this.runSnapshot) return score;
     const snapshot = this.runSnapshot;
     const runStart = this.runStart;
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    const restored = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       // Insert consumes one reserved slot and adds one real member → the run length is UNCHANGED,
       // so the inserted run occupies exactly snapshot.length slots. Restore the original run in place
       // (deleting snapshot.length, NOT +1 — that would also eat the event after the tuplet).
@@ -64,5 +68,6 @@ export class InsertTupletMemberCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return { ...restored, chordTrack: this.previousChordTrack };
   }
 }

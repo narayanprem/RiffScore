@@ -1,6 +1,7 @@
 import { Command } from './types';
-import { Score, ScoreEvent } from '@/types';
+import { Score, ScoreEvent, ChordSymbol } from '@/types';
 import { updateMeasure } from '@/utils/commandHelpers';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 import { getMeasureCapacity } from '@/constants';
 import { sumQuants } from '@/utils/tuplet';
 import { eventsWithoutTuplet } from '@/utils/tupletEdit';
@@ -14,6 +15,7 @@ export class RemoveTupletCommand implements Command {
   // Snapshot of the measure's events before execute — a whole-array undo is exact regardless of how
   // many reserved slots were dropped (which would otherwise shift indices).
   private prevEvents: ScoreEvent[] | null = null;
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   constructor(
     private measureIndex: number,
@@ -23,7 +25,8 @@ export class RemoveTupletCommand implements Command {
 
   execute(score: Score): Score {
     const capacity = getMeasureCapacity(score.timeSignature);
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    this.previousChordTrack = score.chordTrack;
+    const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const events = measure.events;
       if (!events[this.eventIndex]?.tuplet) return false;
 
@@ -40,13 +43,15 @@ export class RemoveTupletCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return moveChordsWithEvents(score, edited);
   }
 
   undo(score: Score): Score {
     if (!this.prevEvents) return score;
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    const restored = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       measure.events = this.prevEvents as ScoreEvent[];
       return true;
     });
+    return { ...restored, chordTrack: this.previousChordTrack };
   }
 }

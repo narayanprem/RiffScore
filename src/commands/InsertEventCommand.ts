@@ -1,6 +1,7 @@
 import { Command } from './types';
-import { Score, ScoreEvent } from '@/types';
+import { Score, ScoreEvent, ChordSymbol } from '@/types';
 import { updateMeasure } from '@/utils/commandHelpers';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 
 /**
  * Command to insert a complete ScoreEvent into a measure.
@@ -18,6 +19,7 @@ import { updateMeasure } from '@/utils/commandHelpers';
  */
 export class InsertEventCommand implements Command {
   public readonly type = 'INSERT_EVENT';
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   /**
    * @param measureIndex - Index of the target measure
@@ -33,7 +35,8 @@ export class InsertEventCommand implements Command {
   ) {}
 
   execute(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    this.previousChordTrack = score.chordTrack;
+    const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const newEvents = [...measure.events];
 
       // Deep clone to ensure independence from input
@@ -56,13 +59,15 @@ export class InsertEventCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return moveChordsWithEvents(score, edited);
   }
 
   undo(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    const restored = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       // Filter by event.id rather than by index for robustness
       measure.events = measure.events.filter((e) => e.id !== this.event.id);
       return true;
     });
+    return { ...restored, chordTrack: this.previousChordTrack };
   }
 }

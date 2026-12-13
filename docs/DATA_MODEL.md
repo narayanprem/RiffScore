@@ -156,6 +156,18 @@ are inserted, deleted, or reflowed. They are independent of staves and render ab
 top staff. (An older v1 layout stored a single global `quant`; `migrateChordTrack`
 upgrades those scores on load.)
 
+An edit inside a measure moves the chords with the notes (`moveChordsWithEvents`), so that every
+note that survives keeps the harmony that sounded over it:
+
+- A chord goes where its note or rest goes. One inside a held note keeps its distance from the
+  start of that note.
+- When the note under a chord is deleted, or no longer lasts until the chord, the chord goes to the
+  event that now stands there, unless that one brings a chord of its own.
+- A chord over the empty room at the end of a measure (the last note was deleted) stays on its
+  beat until a note is entered there.
+- While another staff has notes in the measure, the chords stay on their beats: those notes have
+  not moved.
+
 ### Input Formats
 
 The `ChordParser` accepts multiple input formats and normalizes them to letter notation:

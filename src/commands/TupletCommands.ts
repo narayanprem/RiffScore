@@ -1,5 +1,6 @@
 import { Command } from './types';
-import { Score } from '@/types';
+import { Score, ChordSymbol } from '@/types';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 import { tupletId as createTupletId } from '@/utils/id';
 import { isValidTupletRatio, isUniformTupletSelection } from '@/utils/tuplet';
 
@@ -13,6 +14,7 @@ export class ApplyTupletCommand implements Command {
     eventId: string;
     tuplet?: { ratio: [number, number]; groupSize: number; position: number };
   }> = [];
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   constructor(
     private measureIndex: number,
@@ -97,7 +99,8 @@ export class ApplyTupletCommand implements Command {
     const newStaves = [...score.staves];
     newStaves[this.staffIndex] = { ...staff, measures: newMeasures };
 
-    return { ...score, staves: newStaves };
+    this.previousChordTrack = score.chordTrack;
+    return moveChordsWithEvents(score, { ...score, staves: newStaves });
   }
 
   undo(score: Score): Score {
@@ -130,6 +133,6 @@ export class ApplyTupletCommand implements Command {
     const newStaves = [...score.staves];
     newStaves[this.staffIndex] = { ...staff, measures: newMeasures };
 
-    return { ...score, staves: newStaves };
+    return { ...score, staves: newStaves, chordTrack: this.previousChordTrack };
   }
 }
