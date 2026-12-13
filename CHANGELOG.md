@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Repeat signs with a play count and first, second and further endings (also one ending for several passes, "1., 2."). They are drawn in scroll, page and print view, set with the new repeat controls in the toolbar or with `setRepeatSign`, `removeRepeatSign`, `setEnding` and `removeEnding`, accepted in `config.score`, and kept on their music when measures are added or removed or the time signature changes. Playback follows the written order; `getPlaybackState()` and custom controls report which `pass` is sounding. MusicXML and ABC import and export read and write them. Segno, coda and D.C./D.S. are still ignored on import.
 - The toolbar adds a measure after the selected one and removes the selected one; without a selection both still act at the end of the score.
+- 6/4 in the time signature menu. The chord symbols of a 6/4 score saved by an older version now migrate to the right bar.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.
 - Headless written-pitch/key queries and the `score-annotations` extension capability.

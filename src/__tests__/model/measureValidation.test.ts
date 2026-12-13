@@ -36,6 +36,7 @@ describe('getMeasureCapacity — single source of truth', () => {
     ['3/4', 48],
     ['2/4', 32],
     ['6/8', 48],
+    ['6/4', 96],
   ])('maps tabled %s to %i quants', (ts, expected) => {
     expect(getMeasureCapacity(ts)).toBe(expected);
   });

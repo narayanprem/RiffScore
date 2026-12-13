@@ -215,7 +215,7 @@ The `beaming.ts` module groups notes for beaming and computes each group's geome
 
 1. Notes beam within one **beat** (`getBeamBeatQuants`): the denominator unit in simple
    meters (a quarter in 4/4, 3/4, 2/4; a half in 2/2), a dotted beat of three in compound
-   meters (6/8, 9/8, 12/8); 3/8 beams the whole bar.
+   meters (6/8, 9/8, 12/8, 6/4); 3/8 beams the whole bar.
 2. **4/4 only:** two complete quarter-beat groups of *plain* eighths on beats 1–2 or 3–4 join
    into one half-bar group of four. Nothing beams across the middle of the bar, and a beat
    containing a sixteenth, dotted or tuplet value keeps its beat-level group.

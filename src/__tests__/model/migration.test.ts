@@ -190,6 +190,32 @@ describe('migrateChordTrack — nominal global->local decode (round-trips playba
     expect(out.find((c) => c.id === 'c2')).toMatchObject({ measure: 1, quant: 16 });
   });
 
+  it('6/4 bars: a bar is six quarters long, not a whole note', () => {
+    const legacy = {
+      title: 'T',
+      timeSignature: '6/4',
+      keySignature: 'C',
+      bpm: 120,
+      staves: [
+        {
+          id: 's1',
+          clef: 'treble',
+          keySignature: 'C',
+          measures: ['a', 'b'].map((id) =>
+            measure(`m-${id}`, [{ id, duration: 'whole', dotted: true }])
+          ),
+        },
+      ],
+      chordTrack: [
+        legacyChord('c0', 64, 'C'), // bar 0, beat 5
+        legacyChord('c1', 96, 'F'), // start of bar 1
+      ],
+    };
+    const out = chords(migrateScore(legacy));
+    expect(out.find((c) => c.id === 'c0')).toMatchObject({ measure: 0, quant: 64 });
+    expect(out.find((c) => c.id === 'c1')).toMatchObject({ measure: 1, quant: 0 });
+  });
+
   it("decode ignores a pickup/ragged bar's actual content (nominal, not accumulated)", () => {
     // Codex P1 case: a pickup bar holds only a quarter (16 quants), but a legacy
     // chord at global 64 still means "start of bar 1" under the nominal convention
