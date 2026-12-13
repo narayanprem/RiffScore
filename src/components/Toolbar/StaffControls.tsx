@@ -6,7 +6,7 @@
  */
 import React, { useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import ClefIcon from '../Assets/ClefIcon';
-import { CLEF_TYPES, KEY_SIGNATURES } from '@/constants';
+import { CLEF_TYPES, KEY_SIGNATURES, getTimeSymbol } from '@/constants';
 import ClefOverlay from './Menus/ClefOverlay';
 import KeySignatureOverlay from './Menus/KeySignatureOverlay';
 import TimeSignatureOverlay from './Menus/TimeSignatureOverlay';
@@ -18,7 +18,8 @@ interface StaffControlsProps {
   keySignature: string;
   onKeySignatureChange: (key: string) => void;
   timeSignature: string;
-  onTimeSignatureChange: (time: string) => void;
+  timeSymbol?: boolean; // The meter is written as its sign (C, cut C)
+  onTimeSignatureChange: (time: string, asSymbol: boolean) => void;
   variant?: 'default' | 'ghost';
 }
 
@@ -37,6 +38,7 @@ const StaffControls = forwardRef<StaffControlsHandle, StaffControlsProps>(
       keySignature,
       onKeySignatureChange,
       timeSignature,
+      timeSymbol,
       onTimeSignatureChange,
       variant = 'default',
     },
@@ -126,8 +128,9 @@ const StaffControls = forwardRef<StaffControlsHandle, StaffControlsProps>(
         {showTimeSig && (
           <TimeSignatureOverlay
             current={timeSignature}
-            onSelect={(ts: string) => {
-              onTimeSignatureChange(ts);
+            currentIsSymbol={getTimeSymbol({ timeSignature, timeSymbol }) !== undefined}
+            onSelect={(ts, asSymbol) => {
+              onTimeSignatureChange(ts, asSymbol);
               setShowTimeSig(false);
             }}
             onClose={() => setShowTimeSig(false)}

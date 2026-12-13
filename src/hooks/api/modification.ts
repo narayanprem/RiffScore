@@ -31,7 +31,7 @@ import { tupletsFitTimeSignature } from '@/utils/core';
 import { refuse } from '@/refusals';
 import { foldAccidentalIntoPitch, deriveAccidental } from '@/services/MusicService';
 import { Note, Score, getValidStaff } from '@/types';
-import { getMeasureCapacity } from '@/constants';
+import { getMeasureCapacity, getTimeSymbol } from '@/constants';
 
 /**
  * Modification method names provided by this factory
@@ -459,11 +459,15 @@ export const createModificationMethods = (
       return this;
     },
 
-    setTimeSignature(sig) {
+    setTimeSignature(sig, { symbol = false } = {}) {
       /** @tested src/__tests__/ScoreAPI.modification.test.tsx */
       // No-op when unchanged — don't dispatch a command that would pollute the undo stack (mirrors
       // the UI path and setMeasurePickup).
-      if (sig === ctx.getScore().timeSignature) {
+      const score = ctx.getScore();
+      if (
+        sig === score.timeSignature &&
+        getTimeSymbol({ timeSignature: sig, timeSymbol: symbol }) === getTimeSymbol(score)
+      ) {
         setResult({
           ok: true,
           status: 'info',
@@ -485,7 +489,7 @@ export const createModificationMethods = (
         });
         return this;
       }
-      dispatch(new SetTimeSignatureCommand(sig));
+      dispatch(new SetTimeSignatureCommand(sig, symbol));
       setResult({
         ok: true,
         status: 'info',

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Score } from '@/types';
+import { getTimeSymbol } from '@/constants';
 import { tupletsFitTimeSignature } from '@/utils/core';
 import { refuse, type RefusalSeverity } from '@/refusals';
 import { Command } from '@/commands/types';
@@ -19,7 +20,8 @@ interface UseMeasureActionsProps {
 }
 
 interface UseMeasureActionsReturn {
-  handleTimeSignatureChange: (newSig: string) => void;
+  /** `asSymbol` writes the meter as its sign (C, cut C) instead of in numbers. */
+  handleTimeSignatureChange: (newSig: string, asSymbol?: boolean) => void;
   handleKeySignatureChange: (newKey: string) => void;
   addMeasure: () => void;
   removeMeasure: () => void;
@@ -38,8 +40,12 @@ export const useMeasureActions = ({
   setFeedback,
 }: UseMeasureActionsProps): UseMeasureActionsReturn => {
   const handleTimeSignatureChange = useCallback(
-    (newSig: string) => {
-      if (newSig === score.timeSignature) return;
+    (newSig: string, asSymbol = false) => {
+      if (
+        newSig === score.timeSignature &&
+        getTimeSymbol({ timeSignature: newSig, timeSymbol: asSymbol }) === getTimeSymbol(score)
+      )
+        return;
       // A tuplet group is atomic; if one is longer than a whole bar of the new meter, reflow can't
       // place it without an overfull, invalid bar — refuse and explain rather than corrupt. (#256)
       // Wording is single-sourced from the refusal registry; shown as a gentle (non-error) banner.
@@ -47,11 +53,11 @@ export const useMeasureActions = ({
         setFeedback?.(refuse('TUPLET_EXCEEDS_BAR', { messageCtx: { signature: newSig } }).message, 'warning');
         return;
       }
-      dispatch(new SetTimeSignatureCommand(newSig));
+      dispatch(new SetTimeSignatureCommand(newSig, asSymbol));
       clearSelection();
       setPreviewNote(null);
     },
-    [score.timeSignature, score.staves, dispatch, clearSelection, setPreviewNote, setFeedback]
+    [score, dispatch, clearSelection, setPreviewNote, setFeedback]
   );
 
   const handleKeySignatureChange = useCallback(

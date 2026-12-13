@@ -171,7 +171,7 @@ A value entered where it does not fit the bar is split at the barline and tied, 
 | `deleteMeasure` | `deleteMeasure(measureIndex?)` | ✅ | Delete measure (default: selected). |
 | `deleteSelected` | `deleteSelected()` | ✅ | Smart delete. |
 | `setKeySignature` | `setKeySignature(key)` | ✅ | Change key signature. |
-| `setTimeSignature` | `setTimeSignature(sig)` | ✅ | Change time signature. |
+| `setTimeSignature` | `setTimeSignature(sig, options?)` | ✅ | Change time signature. `{ symbol: true }` writes it as its sign: C for `'4/4'`, cut C for `'2/2'` (other meters have none and stay in numbers). Without it the meter is written in numbers, so any other call drops the sign. |
 | `setMeasurePickup` | `setMeasurePickup(isPickup)` | ✅ | Toggle pickup measure. |
 | `replaceMeasures` | `replaceMeasures({ staffIndex, measureIndex, measures, baseRevision? })` | ✅ | Replace whole measures on one staff as one undoable step, or refuse and change nothing. See [Replacing measures](#replacing-measures). |
 

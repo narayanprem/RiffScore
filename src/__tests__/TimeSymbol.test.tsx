@@ -5,7 +5,8 @@
  * The meter itself stays '4/4' or '2/2'; only what is drawn and written to a file differs.
  */
 import React from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { RiffScore } from '../RiffScore';
 import type { MusicEditorAPI } from '../api.types';
 import { TIME_SIG_DIGITS } from '../constants/SMuFL';
@@ -61,6 +62,42 @@ describe('drawing', () => {
   });
 });
 
+describe('api.setTimeSignature', () => {
+  test('sets the sign, and undo and redo carry it', () => {
+    const { api, drawn } = mount('sign-api');
+    act(() => void api.setTimeSignature('2/2', { symbol: true }));
+    expect(api.getScore()).toMatchObject({ timeSignature: '2/2', timeSymbol: true });
+    expect(drawn()).toEqual([CUT_C]);
+
+    act(() => void api.undo());
+    expect(api.getScore().timeSignature).toBe('4/4');
+    expect(drawn()).toEqual([FOUR, FOUR]);
+
+    act(() => void api.redo());
+    expect(drawn()).toEqual([CUT_C]);
+  });
+
+  test('a meter set without it drops the sign, the same meter included', () => {
+    const { api } = mount('sign-drop', { timeSymbol: true });
+    act(() => void api.setTimeSignature('4/4'));
+    expect(api.ok).toBe(true);
+    expect(api.getScore().timeSignature).toBe('4/4');
+    expect(api.getScore().timeSymbol).toBeUndefined();
+
+    act(() => void api.undo());
+    expect(api.getScore().timeSymbol).toBe(true);
+  });
+
+  test('setting what is already there adds nothing to the history', () => {
+    const { api } = mount('sign-noop');
+    act(() => void api.setTimeSignature('4/4', { symbol: true }));
+    act(() => void api.setTimeSignature('4/4', { symbol: true }));
+    expect(api.result.message).toBe('Time signature already 4/4');
+    act(() => void api.undo());
+    expect(api.getScore().timeSymbol).toBeUndefined();
+  });
+});
+
 describe('a saved score', () => {
   test('keeps the sign through JSON', () => {
     const { api } = mount('sign-json', { timeSymbol: true });
@@ -79,5 +116,35 @@ describe('a saved score', () => {
     expect(refused.api.getScore().title).toBe('Kept');
     expect(refused.drawn()).toEqual([FOUR, FOUR]);
     warn.mockRestore();
+  });
+});
+
+describe('time signature menu', () => {
+  const choose = async (option: string | RegExp) => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /^\d+\/\d+$/ }));
+    await user.click(screen.getByRole('button', { name: option }));
+  };
+
+  test('offers C and cut C next to the numbers', async () => {
+    const { api, drawn } = mount('sign-menu');
+    await choose('C (4/4)');
+    expect(api.getScore()).toMatchObject({ timeSignature: '4/4', timeSymbol: true });
+    expect(drawn()).toEqual([C]);
+
+    await choose('Cut C (2/2)');
+    expect(api.getScore()).toMatchObject({ timeSignature: '2/2', timeSymbol: true });
+    expect(drawn()).toEqual([CUT_C]);
+
+    await choose(/^4\s*4\s*4\/4$/);
+    expect(api.getScore().timeSignature).toBe('4/4');
+    expect(drawn()).toEqual([FOUR, FOUR]);
+  });
+
+  test('choosing what is already set changes nothing', async () => {
+    const { api } = mount('sign-menu-same', { timeSymbol: true });
+    const before = api.getScore();
+    await choose('C (4/4)');
+    expect(api.getScore()).toBe(before);
   });
 });
