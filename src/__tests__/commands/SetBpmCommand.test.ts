@@ -36,4 +36,13 @@ describe('SetBpmCommand', () => {
     expect(restored.bpm).toBe(120);
     expect(changed.bpm).toBe(90);
   });
+
+  test('gives a tempo to a score that has none, and undo takes it away again', () => {
+    const { bpm: _none, ...score } = createDefaultScore();
+    const cmd = new SetBpmCommand(120);
+    const changed = cmd.execute(score);
+
+    expect(changed.bpm).toBe(120);
+    expect(cmd.undo(changed).bpm).toBeUndefined();
+  });
 });

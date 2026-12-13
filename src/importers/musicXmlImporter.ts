@@ -1376,7 +1376,7 @@ export const parseMusicXML = (input: string): MusicXmlImportResult => {
     title,
     timeSignature,
     keySignature,
-    bpm: doc.bpm ?? 120,
+    ...(doc.bpm === null ? {} : { bpm: doc.bpm }),
     staves,
     chordTrack: anchorChords(doc.chords, staves, barCount, doc.warnings),
     metadata: createMetadata({ title, composer, lyricist, copyright }),

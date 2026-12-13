@@ -126,7 +126,7 @@ const toAbcPitch = (pitch: string, _clef: string = 'treble'): string => {
   return abcPitch;
 };
 
-export const generateABC = (score: Score, bpm: number): string => {
+export const generateABC = (score: Score, bpm: number | undefined): string => {
   // Phase 2: Iterate over all staves
   const staves = score.staves || [getActiveStaff(score)]; // Fallback for safety
   const timeSig = score.timeSignature || '4/4';
@@ -149,13 +149,13 @@ export const generateABC = (score: Score, bpm: number): string => {
   // Header
   // Per the ABC standard the K: (key) field is the LAST field of the tune
   // header and signals the start of the tune body. Tempo (Q:) must therefore
-  // precede it. Field order: X, T, C/Z/N, M, L, Q, then K last.
+  // precede it. Field order: X, T, C/Z/N, M, L, Q, then K last. Without a tempo there is no Q:.
   const lines: string[] = [];
   lines.push('X:1');
   lines.push(...exportMetadata(metadata));
   lines.push(`M:${timeSig}`);
   lines.push('L:1/4');
-  lines.push(`Q:1/4=${bpm}`);
+  if (bpm !== undefined && Number.isFinite(bpm) && bpm > 0) lines.push(`Q:1/4=${bpm}`);
   lines.push(`K:${abcKeySignature(keySig)}`);
   let abc = lines.join('\n') + '\n';
 

@@ -16,7 +16,7 @@ Score {
   title: string
   timeSignature: string       // "4/4", "3/4", "6/8"
   keySignature: string        // "C", "G", "F#", "Bb"
-  bpm: number
+  bpm?: number                // Quarter notes per minute; absent when the music names no tempo
   staves: Staff[]
   chordTrack?: ChordSymbol[]  // Sorted by position ascending
   metadata?: ScoreMetadata    // Title/composer/lyricist/copyright for display & export

@@ -144,18 +144,18 @@ describe('ABC importer — header', () => {
 
     it('ignores a label-only Q: silently', () => {
       const r = parseABC('X:1\nQ:"Allegro"\nK:C\nC|');
-      expect(r.ok && r.score.bpm).toBe(120);
+      expect(r.ok && 'bpm' in r.score).toBe(false);
       expect(r.warnings).toEqual([]);
     });
 
-    it('defaults to 120, clamps out-of-range tempos and warns on unparseable ones', () => {
+    it('invents no tempo, clamps out-of-range tempos and warns on unparseable ones', () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
-      expect(ok('X:1\nK:C\nC|').bpm).toBe(120);
+      expect('bpm' in ok('X:1\nK:C\nC|')).toBe(false);
       const fast = parseABC('X:1\nQ:1/4=400\nK:C\nC|');
       expect(fast.ok && fast.score.bpm).toBe(300);
       expect(fast.warnings).toEqual([expect.stringMatching(/clamped to 300/)]);
       const bad = parseABC('X:1\nQ:fast\nK:C\nC|');
-      expect(bad.ok && bad.score.bpm).toBe(120);
+      expect(bad.ok && 'bpm' in bad.score).toBe(false);
       expect(bad.warnings).toEqual([expect.stringMatching(/Unrecognized tempo "Q:fast"/)]);
     });
   });

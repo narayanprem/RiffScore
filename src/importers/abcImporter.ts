@@ -1332,7 +1332,7 @@ class TuneBuilder {
       title,
       timeSignature,
       keySignature,
-      bpm: this.bpm ?? 120,
+      ...(this.bpm === null ? {} : { bpm: this.bpm }),
       staves,
       chordTrack: this.chords.sort((a, b) => a.measure - b.measure || a.quant - b.quant),
       metadata: createMetadata({

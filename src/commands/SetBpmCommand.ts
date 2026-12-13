@@ -12,12 +12,12 @@ import { clampBpm } from '@/utils/validation';
  */
 export class SetBpmCommand implements Command {
   public readonly type = 'SET_BPM';
-  private previousBpm!: number;
+  private previousBpm: number | undefined;
 
   constructor(private bpm: number) {}
 
   execute(score: Score): Score {
-    this.previousBpm = score.bpm || 120;
+    this.previousBpm = score.bpm;
 
     // Use shared validation utility for consistent BPM range
     return { ...score, bpm: clampBpm(this.bpm) };

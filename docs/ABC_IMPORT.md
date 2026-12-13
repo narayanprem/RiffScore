@@ -37,7 +37,7 @@ no header at all (`C D E F | G A B c |`) works too, with the defaults `M:4/4`, `
 | `N:` | `metadata.copyright` | Only when the line reads as a copyright notice (contains ©, `(c)`, "copyright" or "all rights reserved"); other notes are ignored. |
 | `M:` | `timeSignature` | `4/4`, `6/8`, `C` (= 4/4), `C|` (= 2/2), `(2+3)/8` (= 5/8). Missing → 4/4. `M:none` and other unsupported meters warn and fall back to 4/4. |
 | `L:` | unit note length | Missing → `1/8`, or `1/16` when the meter is shorter than 3/4 (ABC 2.1 rule). |
-| `Q:` | `bpm` (quarter notes per minute) | `1/4=120`, `3/8=100` (→ 150), `1/2=60` (→ 120), compound beats `1/4 3/8=40` (summed), an `"Allegro"` label is skipped and a label alone leaves the default 120. A bare `Q:120` counts beats of the meter's beat unit (the dotted quarter in compound x/8 meters). Clamped to 30–300 with a warning. |
+| `Q:` | `bpm` (quarter notes per minute) | `1/4=120`, `3/8=100` (→ 150), `1/2=60` (→ 120), compound beats `1/4 3/8=40` (summed), an `"Allegro"` label is skipped and a label alone is no tempo. Missing → the score has no `bpm`: it plays at 120 and exports without a `Q:`. A bare `Q:120` counts beats of the meter's beat unit (the dotted quarter in compound x/8 meters). Clamped to 30–300 with a warning. |
 | `K:` | `keySignature` (+ clef / octave) | See [§3](#3-keys-and-modes). |
 | `V:` | one staff per voice | `V:id clef=bass octave=-1`; `name=`, `sname=`, `middle=`, `transpose=`, `stem=` are ignored. Voices appear in declaration order; a declared voice that never plays is dropped. |
 | `w:` `W:` `P:` | — | Lyrics and part markers are not supported (warning). |

@@ -716,8 +716,8 @@ export const generateMusicXML = (score: Score): string => {
     </attributes>`;
 
       // Tempo: a metronome mark for readers and <sound tempo> for playback, both in quarter
-      // notes per minute (the score's `bpm` unit).
-      if (Number.isFinite(score.bpm) && score.bpm > 0) {
+      // notes per minute (the score's `bpm` unit). A score without a tempo is written without one.
+      if (score.bpm !== undefined && Number.isFinite(score.bpm) && score.bpm > 0) {
         xml += `
     <direction placement="above">
       <direction-type>
