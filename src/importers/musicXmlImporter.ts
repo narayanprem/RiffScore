@@ -37,7 +37,13 @@
  * @tested src/__tests__/importers/musicXmlRoundTrip.test.ts
  */
 
-import { CLEF_TYPES, KEY_SIGNATURES, NOTE_TYPES, getMeasureCapacity } from '@/constants';
+import {
+  CLEF_TYPES,
+  KEY_SIGNATURES,
+  NOTE_TYPES,
+  TIME_SYMBOLS,
+  getMeasureCapacity,
+} from '@/constants';
 import type {
   AccidentalDisplay,
   ChordSymbol,
@@ -319,6 +325,8 @@ class DocState {
   readonly warnings = new Warnings();
   key: { name: string; fifths: number } | null = null;
   time: string | null = null;
+  /** The meter is written as its sign (`<time symbol="common">` or `"cut"`). */
+  timeSymbol = false;
   bpm: number | null = null;
   private rawBpm: number | null = null;
   readonly chords: ChordSymbol[] = [];
@@ -363,8 +371,11 @@ class DocState {
   applyTime(el: XmlElement, where: string): void {
     const ts = readTime(el, this.warnings, where);
     if (!ts) return;
-    if (this.time === null) this.time = ts;
-    else if (ts !== this.time) {
+    if (this.time === null) {
+      this.time = ts;
+      const sign = TIME_SYMBOLS[ts];
+      this.timeSymbol = sign !== undefined && own(el.attrs, 'symbol') === sign.musicXml;
+    } else if (ts !== this.time) {
       this.warnings.add(
         'meter-change',
         `Meter changes inside the score are not supported; the score stays in ${this.time}`,
@@ -1375,6 +1386,7 @@ export const parseMusicXML = (input: string): MusicXmlImportResult => {
   const score: Score = {
     title,
     timeSignature,
+    ...(doc.timeSymbol ? { timeSymbol: true } : {}),
     keySignature,
     bpm: doc.bpm ?? 120,
     staves,

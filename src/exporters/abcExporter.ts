@@ -1,4 +1,4 @@
-import { NOTE_TYPES, KEY_SIGNATURES } from '@/constants';
+import { NOTE_TYPES, KEY_SIGNATURES, getTimeSymbol } from '@/constants';
 import { abcBarEvents, metadataForExport } from './exportNormalize';
 import { canWriteAbcChord, chordExportPlan } from './chordPlacement';
 import {
@@ -129,7 +129,7 @@ const toAbcPitch = (pitch: string, _clef: string = 'treble'): string => {
 export const generateABC = (score: Score, bpm: number): string => {
   // Phase 2: Iterate over all staves
   const staves = score.staves || [getActiveStaff(score)]; // Fallback for safety
-  const timeSig = score.timeSignature || '4/4';
+  const meterField = getTimeSymbol(score)?.abc ?? (score.timeSignature || '4/4');
   // Canonicalize so a theoretical flat-minor spelling (Db/Gb/Cb minor) emits its
   // representable enharmonic K: field (C#m/F#m/Bm) and drives measure-local
   // accidentals correctly, instead of falling back to C. Feeds both the K: field
@@ -153,7 +153,7 @@ export const generateABC = (score: Score, bpm: number): string => {
   const lines: string[] = [];
   lines.push('X:1');
   lines.push(...exportMetadata(metadata));
-  lines.push(`M:${timeSig}`);
+  lines.push(`M:${meterField}`);
   lines.push('L:1/4');
   lines.push(`Q:1/4=${bpm}`);
   lines.push(`K:${abcKeySignature(keySig)}`);
@@ -203,7 +203,7 @@ export const generateABC = (score: Score, bpm: number): string => {
       if (pickupMeter) {
         abc += `[M:${pickupMeter}]`;
       } else if (shouldRestoreMeter) {
-        abc += `[M:${timeSig}]`;
+        abc += `[M:${meterField}]`;
       }
 
       events.forEach((event: ScoreEvent, eventIndex: number) => {

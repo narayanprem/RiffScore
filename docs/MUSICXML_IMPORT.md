@@ -94,8 +94,9 @@ difference shows as accidentals (warning).
 
 ### Time
 
-`<beats>` / `<beat-type>` → `timeSignature`: `3/4`, `6/8`, `symbol="common"` and `"cut"` read
-their beats, `3+2` / `8` → `5/8`, several pairs are summed (`3/4 + 1/8` → `7/8`). `senza-misura`
+`<beats>` / `<beat-type>` → `timeSignature`: `3/4`, `6/8`, `3+2` / `8` → `5/8`, several pairs are
+summed (`3/4 + 1/8` → `7/8`). `symbol="common"` on 4/4 and `symbol="cut"` on 2/2 also set
+`timeSymbol`, so the meter is drawn and exported as C or cut C. `senza-misura`
 and unreadable meters import as 4/4 (warning); a later `<time>` is ignored (warning).
 
 ### Clef

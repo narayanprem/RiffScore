@@ -1,5 +1,5 @@
 import { getMeasureTiming } from '@/services/MeasureTiming';
-import { NOTE_TYPES, KEY_SIGNATURES, getMeasureCapacity } from '@/constants';
+import { NOTE_TYPES, KEY_SIGNATURES, getMeasureCapacity, getTimeSymbol } from '@/constants';
 import { metadataForExport, padMeasureForExport } from './exportNormalize';
 import { chordExportPlan } from './chordPlacement';
 import {
@@ -577,6 +577,7 @@ export const generateMusicXML = (score: Score): string => {
   const timeSig = score.timeSignature || '4/4';
   const measureCapacity = getMeasureCapacity(timeSig);
   const measureTiming = getMeasureTiming(score);
+  const timeSymbol = getTimeSymbol(score);
 
   // Per-score <divisions>: derived from tuplet content so every duration is an
   // exact integer number of divisions (no floor/truncation of tuplet rhythm).
@@ -691,7 +692,7 @@ export const generateMusicXML = (score: Score): string => {
         <fifths>${fifths}</fifths>
         <mode>${keySigData?.mode ?? 'major'}</mode>
       </key>
-      <time>
+      <time${timeSymbol ? ` symbol="${timeSymbol.musicXml}"` : ''}>
         ${
           timeSig === 'none'
             ? '<senza-misura/>'
