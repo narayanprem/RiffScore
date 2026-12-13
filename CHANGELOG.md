@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Export no longer fails on a score whose `metadata` has no title.
 - Chord symbols stay with their notes when a bar is edited: inserting, deleting, shortening or overwriting a note, or making or removing a tuplet, no longer leaves the chords over the wrong notes, and undo restores both.
 - A chord symbol can stand inside a held note or rest. `addChord` accepts it, and MusicXML import and export keep it in place with `<offset>` instead of moving or dropping it. Two different symbols on one beat in a MusicXML file are reported.
+- Chord names are no longer changed in silence: `G7b9`, `C7sus4`, `Cmaj9` and other altered, suspended and added tones are kept, heard, shown in every notation and written to MusicXML. `C7M`, `Bº`, `Bm7(b5)`, `G7(9)`, `C7(4)`, `E7(#5)` and similar spellings are understood. A name that cannot be held is refused with `CHORD_INVALID_QUALITY`, or reported on import. The text a MusicXML file gives a chord (`<kind text>`) is kept and written back.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

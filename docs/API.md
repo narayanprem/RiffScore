@@ -289,7 +289,7 @@ The toolbar/custom-control BPM is a practice override shared by API playback. `a
 | Method | Signature | Status | Description |
 | :--- | :--- | :--- | :--- |
 | `addChord` | `addChord(position, symbol)` | ✅ | Add chord symbol at `{ measure, quant }`: over a note or rest of some staff, on its start or inside it (`INVALID_POSITION` otherwise). |
-| `updateChord` | `updateChord(chordId, symbol)` | ✅ | Update an existing chord symbol. |
+| `updateChord` | `updateChord(chordId, symbol)` | ✅ | Update an existing chord symbol. Both methods read many [spellings](./DATA_MODEL.md#input-formats) and store the canonical one. |
 | `removeChord` | `removeChord(chordId)` | ✅ | Remove a chord symbol. |
 | `getChords` | `getChords()` | ✅ | Get all chords sorted by position ascending. |
 | `getChord` | `getChord(chordId)` | ✅ | Get a specific chord by ID. |
@@ -475,6 +475,7 @@ api.clearStatus();
 | Invalid `pitch` format | `ok: false`, `code: 'INVALID_PITCH'`. |
 | Unknown note value in `addNote` / `addRest` / `setDuration` / `updateEvent` | `ok: false`, `code: 'INVALID_DURATION'`; nothing changes. |
 | `updateEvent` props that would leave an event the editor cannot hold | `ok: false`, `code: 'INVALID_EVENT'`; nothing changes. |
+| Chord symbol the parser cannot hold, in `addChord` / `updateChord` | `ok: false`, `code: 'CHORD_INVALID_ROOT'`, `'CHORD_INVALID_QUALITY'` or `'CHORD_INVALID_BASS'`; nothing changes. |
 | Malformed score in `loadScore` | `ok: false`, `code: 'INVALID_SCORE'`, the reason in `message` and `details.error`; nothing changes. |
 | Malformed score in `import(…)`, in any format | `ok: false`, `code: 'IMPORT_FAILED'`; nothing changes. |
 | Chord symbol an ABC / MusicXML export cannot write | `ok: true`, `status: 'warning'`, `code: 'EXPORT_WARNINGS'`; `details.warnings` names each one. |

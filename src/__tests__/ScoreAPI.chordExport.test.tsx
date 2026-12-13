@@ -81,7 +81,7 @@ describe('ScoreAPI chord symbols in export', () => {
     });
 
     expect(text).toContain(format === 'abc' ? '"G7"' : '<harmony>');
-    expect(text).not.toContain(format === 'abc' ? '"Am"' : '<kind>minor</kind>');
+    expect(text).not.toContain(format === 'abc' ? '"Am"' : 'minor</kind>');
     expect(api().result).toMatchObject({
       ok: true,
       status: 'warning',
@@ -108,6 +108,23 @@ describe('ScoreAPI chord symbols in export', () => {
       [0, 16, 'G7'],
       [0, 40, 'C'],
     ]);
+  });
+
+  it('refuses a chord symbol it cannot hold, and leaves the chord that was there', () => {
+    const api = setup();
+    act(() => {
+      heldOverMoving(api());
+    });
+    const [chord] = api().getChords();
+    act(() => {
+      api().updateChord(chord.id, 'G7alt');
+    });
+    expect(api().result).toMatchObject({
+      ok: false,
+      code: 'CHORD_INVALID_QUALITY',
+      message: 'Unrecognized chord quality "7alt"',
+    });
+    expect(chords(api())).toEqual([[0, 16, 'G7']]);
   });
 
   it('refuses a chord where nothing sounds', () => {

@@ -125,6 +125,12 @@ export interface ChordSymbol {
 
   /** Canonical chord symbol (letter-name notation, e.g., 'Cmaj7', 'Am', 'G7') */
   symbol: string;
+
+  /**
+   * What a MusicXML file writes after the root (`<kind text>`, e.g., '7M' for 'Cmaj7'), kept only
+   * when the symbol itself does not say it so. Export writes it back; a new symbol drops it.
+   */
+  kindText?: string;
 }
 
 /**

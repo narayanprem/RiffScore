@@ -71,7 +71,10 @@ export class UpdateChordCommand implements Command {
       this.previousChord = { ...chordTrack[idx] };
 
       // Apply validated updates
-      chordTrack[idx] = { ...chordTrack[idx], ...this.validatedUpdates };
+      const updated = { ...chordTrack[idx], ...this.validatedUpdates };
+      // The name a file gave the old symbol does not fit a new one
+      if (updated.symbol !== this.previousChord.symbol) delete updated.kindText;
+      chordTrack[idx] = updated;
 
       // If position changed, re-sort the chord track
       if (

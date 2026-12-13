@@ -16,8 +16,10 @@ import { findTieTarget } from '@/utils/ties';
 import { Note } from 'tonal';
 import { canonicalizeKeySignature } from '@/utils/keyResolution';
 import { getClefReference } from '@/utils/clef';
+import { normalizeChordSuffix, parseChord } from '@/services/ChordService';
 import { MUSICXML_CHORD_KINDS } from '@/services/chord/constants';
 import { quantizeChordAnchor } from '@/services/chord/ChordQuants';
+import { splitChordSuffix, splitChordSymbol } from '@/services/chord/utils';
 import { MeasureAccidentalState, keySignatureAltForLetter } from '@/utils/accidentalContext';
 
 /** Maps an alteration to its MusicXML <accidental> glyph name. 0 is natural. */
@@ -184,9 +186,6 @@ const exportMetadataToXML = (metadata: ScoreMetadata): string => {
 // CHORD SYMBOL TO MUSICXML HARMONY MAPPING
 // ============================================================================
 
-/** Chord quality suffix → MusicXML <kind>: the table shared with the importer. */
-const CHORD_KIND_MAP = MUSICXML_CHORD_KINDS;
-
 type MusicXmlDegreeType = 'add' | 'alter' | 'subtract';
 
 interface MusicXmlDegree {
@@ -195,98 +194,65 @@ interface MusicXmlDegree {
   type: MusicXmlDegreeType;
 }
 
+interface MusicXmlPitchClass {
+  step: string;
+  alter: number;
+}
+
+interface MusicXmlHarmony {
+  root: MusicXmlPitchClass;
+  kind: string;
+  /** What RiffScore shows after the root. */
+  text: string;
+  bass?: MusicXmlPitchClass;
+  degrees: MusicXmlDegree[];
+}
+
+const toPitchClass = (name: string): MusicXmlPitchClass => {
+  const { letter, alt } = Note.get(name);
+  return { step: letter, alter: alt };
+};
+
+/** The `<degree>` elements of one tone of a chord symbol ("b9", "sus4", "add9"). */
+const toneToDegrees = (tone: string): MusicXmlDegree[] => {
+  const value = Number(tone.replace(/\D+/, ''));
+  if (tone.startsWith('add')) return [{ value, alter: 0, type: 'add' }];
+  if (tone.startsWith('sus')) {
+    return [
+      { value, alter: 0, type: 'add' },
+      { value: 3, alter: 0, type: 'subtract' },
+    ];
+  }
+  return [{ value, alter: tone.startsWith('#') ? 1 : -1, type: 'alter' }];
+};
+
 /**
  * Parse a chord symbol into MusicXML harmony components.
- * Returns null if the chord cannot be parsed.
+ * Returns null if the chord has no root to write.
  */
-const parseChordForMusicXML = (
-  symbol: string
-): {
-  root: string;
-  alter: number;
-  kind: string;
-  bass?: { step: string; alter: number };
-  degrees: MusicXmlDegree[];
-} | null => {
-  // Handle slash chords (e.g., "C/E")
-  let chordPart = symbol;
-  let bassPart: string | null = null;
+const parseChordForMusicXML = (symbol: string): MusicXmlHarmony | null => {
+  const written = splitChordSymbol(symbol);
+  if (!written.root) return null;
 
-  if (symbol.includes('/')) {
-    const parts = symbol.split('/');
-    chordPart = parts[0];
-    bassPart = parts[1] || null;
-  }
-
-  // Extract root note (letter + optional accidental)
-  const rootMatch = chordPart.match(/^([A-G])([#b]?)/);
-  if (!rootMatch) return null;
-
-  const rootStep = rootMatch[1];
-  const rootAccidental = rootMatch[2];
-  const rootAlter = rootAccidental === '#' ? 1 : rootAccidental === 'b' ? -1 : 0;
-
-  // Extract quality/kind from the rest of the symbol
-  const qualityPart = chordPart.slice(rootMatch[0].length);
-  const qualityKey = qualityPart.replace(/^M/, 'maj');
-
-  // Find the matching kind (try longer suffixes first)
-  const sortedKinds = Object.keys(CHORD_KIND_MAP).sort((a, b) => b.length - a.length);
-  let kind = 'major';
-  let matchedSuffix = '';
-  for (const suffix of sortedKinds) {
-    if (suffix && qualityKey.startsWith(suffix)) {
-      kind = CHORD_KIND_MAP[suffix];
-      matchedSuffix = suffix;
-      break;
-    }
-  }
-  // If no suffix matched but qualityPart is empty, it's major
-  if (qualityKey === '') {
-    kind = 'major';
-  }
-
-  const degrees: MusicXmlDegree[] = [];
-  const residualQuality = qualityKey.slice(matchedSuffix.length);
-  for (const match of residualQuality.matchAll(/add(9|11|13)|sus([24])|([#b])([59]|11|13)/g)) {
-    if (match[1]) {
-      degrees.push({ value: Number(match[1]), alter: 0, type: 'add' });
-    } else if (match[2]) {
-      degrees.push({ value: Number(match[2]), alter: 0, type: 'add' });
-    } else {
-      degrees.push({
-        value: Number(match[4]),
-        alter: match[3] === '#' ? 1 : -1,
-        type: 'alter',
-      });
-    }
-  }
-
-  const result: {
-    root: string;
-    alter: number;
-    kind: string;
-    bass?: { step: string; alter: number };
-    degrees: MusicXmlDegree[];
-  } = {
-    root: rootStep,
-    alter: rootAlter,
-    kind,
-    degrees,
+  // A score from elsewhere may spell its symbols in another way than the parser writes them
+  const parsed = parseChord(symbol);
+  const { root, suffix, bass } = parsed.ok ? splitChordSymbol(parsed.symbol) : written;
+  const bassNote = Note.get(bass);
+  const harmony = {
+    root: toPitchClass(root),
+    text: suffix,
+    bass: bassNote.empty ? undefined : toPitchClass(bassNote.name),
   };
 
-  // Parse bass note if present
-  if (bassPart) {
-    const bassMatch = bassPart.match(/^([A-G])([#b]?)/);
-    if (bassMatch) {
-      const bassStep = bassMatch[1];
-      const bassAccidental = bassMatch[2];
-      const bassAlter = bassAccidental === '#' ? 1 : bassAccidental === 'b' ? -1 : 0;
-      result.bass = { step: bassStep, alter: bassAlter };
-    }
+  const { quality, tones } = splitChordSuffix(suffix);
+  if (!parsed.ok && suffix !== `${quality}${tones.join('')}`) {
+    return { ...harmony, kind: 'other', degrees: [] };
   }
-
-  return result;
+  return {
+    ...harmony,
+    kind: MUSICXML_CHORD_KINDS[quality],
+    degrees: tones.flatMap(toneToDegrees),
+  };
 };
 
 /**
@@ -299,17 +265,22 @@ const generateHarmonyElement = (chord: ChordSymbol, offset: number): string => {
   const parsed = parseChordForMusicXML(chord.symbol);
   if (!parsed) return '';
 
+  // The text a file gave the kind wins over the symbol's own. Degrees that the text already names
+  // are not printed beside it.
+  const text = chord.kindText ?? parsed.text;
+  const namesDegrees = text === parsed.text || normalizeChordSuffix(text) === parsed.text;
+
   let xml = `
     <harmony>
       <root>
-        <root-step>${parsed.root}</root-step>${
-          parsed.alter !== 0
+        <root-step>${parsed.root.step}</root-step>${
+          parsed.root.alter !== 0
             ? `
-        <root-alter>${parsed.alter}</root-alter>`
+        <root-alter>${parsed.root.alter}</root-alter>`
             : ''
         }
       </root>
-      <kind>${parsed.kind}</kind>`;
+      <kind text="${escapeXml(text)}">${parsed.kind}</kind>`;
 
   if (parsed.bass) {
     xml += `
@@ -325,7 +296,7 @@ const generateHarmonyElement = (chord: ChordSymbol, offset: number): string => {
 
   for (const degree of parsed.degrees) {
     xml += `
-      <degree>
+      <degree${namesDegrees ? ' print-object="no"' : ''}>
         <degree-value>${degree.value}</degree-value>
         <degree-alter>${degree.alter}</degree-alter>
         <degree-type>${degree.type}</degree-type>

@@ -506,6 +506,14 @@ describe('ABC importer — bars and structure', () => {
     );
   });
 
+  it('reads a chord symbol in any spelling, and reports one it cannot hold', () => {
+    const r = parseABC(tune('"G7(b9)"A2 "C7M"B2 "F#m7(b5)"c2 "C7alt"d2'));
+    expect(r.ok && r.score.chordTrack?.map((c) => c.symbol)).toEqual(['G7b9', 'Cmaj7', 'F#m7b5']);
+    expect(r.warnings).toEqual([
+      expect.stringMatching(/Unrecognized chord symbol "C7alt" was ignored/),
+    ]);
+  });
+
   it('keeps the first chord symbol when two land on the same beat', () => {
     const score = ok(tune('"G""G7"A2'));
     expect(score.chordTrack?.map((c) => c.symbol)).toEqual(['G']);

@@ -53,7 +53,7 @@ import { getNoteDuration } from '@/utils/core';
 import { getClefReference } from '@/utils/clef';
 import { MeasureAccidentalState, keySignatureAltForLetter } from '@/utils/accidentalContext';
 import { clampBpm } from '@/utils/validation';
-import { parseChord } from '@/services/ChordService';
+import { normalizeChordSuffix } from '@/services/ChordService';
 import { MUSICXML_CHORD_KINDS } from '@/services/chord/constants';
 import { getMeasureSpan, quantizeChordAnchor } from '@/services/chord/ChordQuants';
 import { createMetadata } from '@/services/MetadataService';
@@ -239,21 +239,41 @@ const keyLabel = (name: string): string => KEY_SIGNATURES[name]?.label ?? name;
 
 /**
  * MusicXML <kind> → the chord-symbol suffix the chord parser reads: the inverse of the table
- * the exporter writes from (the first, canonical suffix wins where two share a kind), except
- * that the parser only accepts the minor-major seventh spelled 'mMaj7' (it canonicalizes it to
- * 'mmaj7' itself).
+ * the exporter writes from (the first, canonical suffix wins where two share a kind).
  */
 const KIND_SUFFIX: Record<string, string> = Object.create(null);
 for (const [suffix, kind] of Object.entries(MUSICXML_CHORD_KINDS)) {
-  if (!(kind in KIND_SUFFIX)) KIND_SUFFIX[kind] = suffix === 'mmaj7' ? 'mMaj7' : suffix;
+  if (!(kind in KIND_SUFFIX)) KIND_SUFFIX[kind] = suffix;
 }
 
-/** Kinds the chord parser cannot hold as written, and the nearest kind it can (a warning is added). */
-const KIND_FALLBACK: Record<string, string> = Object.assign(Object.create(null), {
-  'major-ninth': 'major-seventh',
-  'major-11th': 'major-seventh',
-  'major-13th': 'major-seventh',
-});
+/** Suffixes the chord parser cannot hold, and the nearest one it can (a warning is added). */
+const SUFFIX_FALLBACK: Record<string, string> = { maj11: 'maj9' };
+
+/** Where a <kind>'s text goes on from the kind itself to its tones: "7(b9)", "7/9", "7b9". */
+const TEXT_TONES = /[([/,]|(?=[b#]\d|add|sus)|(?!^)(?=[+-]\d)/;
+
+/** The tones a <harmony>'s <degree> elements change in its kind, as a chord symbol spells them. */
+const readDegrees = (el: XmlElement, kindSuffix: string): string[] => {
+  const tones: string[] = [];
+  for (const degree of xmlChildren(el, 'degree')) {
+    const value = xmlNumber(degree, 'degree-value');
+    if (value === null || !Number.isInteger(value) || value < 1 || value > 13) continue;
+    const alter = clampAlt(Math.round(xmlNumber(degree, 'degree-alter') ?? 0));
+    const isSubtracted = xmlText(degree, 'degree-type') === 'subtract';
+    tones.push(isSubtracted ? `no${value}` : `${ALT_SUFFIX[alter] || 'add'}${value}`);
+  }
+  // A second or fourth suspends the chord when the third is taken out for it. Older RiffScore files
+  // do not take the third out of a seventh chord.
+  const third = tones.indexOf('no3');
+  const suspension = tones.findIndex(
+    (tone) =>
+      (third !== -1 && tone === 'add2') ||
+      (tone === 'add4' && (third !== -1 || /^\d/.test(kindSuffix)))
+  );
+  if (suspension === -1) return tones;
+  tones[suspension] = tones[suspension].replace('add', 'sus');
+  return tones.filter((_, i) => i !== third);
+};
 
 const DYNAMICS_WARNING = 'Dynamics and hairpins are not supported and were ignored';
 const NAVIGATION_WARNING =
@@ -418,84 +438,62 @@ class DocState {
     const kindEl = xmlChild(el, 'kind');
     const kind = xmlText(kindEl) || 'major';
     if (kind === 'none') return; // "N.C." — the chord track has no entry for silence
-    let suffix = own(KIND_SUFFIX, kind);
+    const kindText = kindEl?.attrs.text?.trim();
+    const suffix = own(KIND_SUFFIX, kind) ?? (kindText || undefined);
     if (suffix === undefined) {
-      const kindText = kindEl?.attrs.text?.trim();
-      if (!kindText) {
-        w.add(
-          `harmony-kind:${kind}`,
-          `Chord kind "${kind}" is not supported; the chord symbol was dropped`,
-          where
-        );
-        return;
-      }
-      suffix = kindText;
+      w.add(
+        `harmony-kind:${kind}`,
+        `Chord kind "${kind}" is not supported; the chord symbol was dropped`,
+        where
+      );
+      return;
     }
-    let degrees = '';
-    for (const degree of xmlChildren(el, 'degree')) {
-      const value = xmlNumber(degree, 'degree-value');
-      if (value === null || !Number.isInteger(value) || value < 1 || value > 13) continue;
-      const alter = Math.round(xmlNumber(degree, 'degree-alter') ?? 0);
-      const type = xmlText(degree, 'degree-type') || 'add';
-      const sign = alter > 0 ? '#'.repeat(Math.min(alter, 2)) : 'b'.repeat(Math.min(-alter, 2));
-      // An accidental straight after a bare root would re-spell the root ("C" + "b9" = Cb9), so
-      // an altered tone on a plain triad is always written as an "add".
-      const bareRoot = suffix === '' && degrees === '';
-      if (type === 'add' || (type === 'alter' && bareRoot)) {
-        degrees += sign && !bareRoot ? `${sign}${value}` : `add${sign}${value}`;
-      } else if (type === 'alter') degrees += `${sign}${value}`;
-      // 'subtract' has no symbol-level spelling; the remaining tones are kept.
-    }
+    const rootName = `${rootStep}${ALT_SUFFIX[rootAlter]}`;
     const bass = xmlChild(el, 'bass');
     const bassStep = xmlText(bass, 'bass-step').toUpperCase();
     const bassPart = /^[A-G]$/.test(bassStep)
       ? `/${bassStep}${ALT_SUFFIX[clampAlt(Math.round(xmlNumber(bass, 'bass-alter') ?? 0))]}`
       : '';
-    const rootName = `${rootStep}${ALT_SUFFIX[rootAlter]}`;
-    // The chord parser knows a finite vocabulary: when the full spelling is not in it (or the
-    // parser would change its quality — it reads "maj9" as a dominant ninth), fall back to the
-    // chord without its added tones, then without its bass, then to the nearest kind it can hold.
-    // A simpler symbol beats a missing one.
-    const canonicalOf = (spelled: string): string => (spelled === 'mMaj7' ? 'mmaj7' : spelled);
-    const spellings = [suffix];
-    const fallback = own(KIND_FALLBACK, kind);
-    if (fallback) spellings.push(KIND_SUFFIX[fallback]);
-    const candidates: { symbol: string; canonical: string }[] = [];
-    for (const spelled of spellings) {
-      const stem = `${rootName}${spelled}`;
-      const canonical = `${rootName}${canonicalOf(spelled)}`;
-      candidates.push({ symbol: `${stem}${degrees}${bassPart}`, canonical });
-      if (degrees) candidates.push({ symbol: `${stem}${bassPart}`, canonical });
-      if (bassPart) candidates.push({ symbol: stem, canonical });
-    }
-    const wanted = candidates[0].symbol;
-    for (const [i, { symbol, canonical }] of candidates.entries()) {
-      const parsed = parseChord(symbol, this.key?.name ?? 'C');
-      if (!parsed.ok) continue;
-      // The parser must keep the root and the quality: "Cb9" reads as a C-flat chord, "Cmaj9" as C9.
-      const rest = parsed.symbol.startsWith(canonical)
-        ? parsed.symbol.slice(canonical.length)
-        : null;
-      if (rest === null || /^[#b]/.test(rest)) continue;
-      const slot = `${measureIndex}:${quant}`;
-      const kept = this.chordSlots.get(slot);
-      if (kept !== undefined) {
-        // Two parts may carry the same symbol at the same beat.
-        if (kept !== parsed.symbol) w.add('harmony-same-beat', SAME_BEAT_WARNING, where);
-        return;
-      }
-      if (i > 0) {
-        w.add(
-          `chord-simplified:${wanted}`,
-          `Chord symbol "${wanted}" was simplified to "${parsed.symbol}"`,
-          where
-        );
-      }
-      this.chordSlots.set(slot, parsed.symbol);
-      this.chords.push({ id: chordId(), measure: measureIndex, quant, symbol: parsed.symbol });
+
+    // Without degrees, the text is all that says what the kind leaves out: "7(b9)" on a dominant.
+    // It is taken where it goes on from the kind; where it names another chord, the kind counts.
+    const tones = readDegrees(el, suffix);
+    const text = tones.length === 0 && kindText ? kindText : `${suffix}${tones.join('')}`;
+    const read = normalizeChordSuffix(text);
+    const goesOn = tones.length > 0 || normalizeChordSuffix(text.split(TEXT_TONES)[0]) === suffix;
+    const chord =
+      (goesOn ? read : null) ?? normalizeChordSuffix(own(SUFFIX_FALLBACK, suffix) ?? suffix);
+
+    // An accidental right after the root would belong to it: "C(b9)" is not "Cb9".
+    const wanted = `${rootName}${/^[#b]/.test(text) ? `(${text})` : text}${bassPart}`;
+    if (chord === null) {
+      w.add(`chord:${wanted}`, `Unrecognized chord symbol "${wanted}" was ignored`, where);
       return;
     }
-    w.add(`chord:${wanted}`, `Unrecognized chord symbol "${wanted}" was ignored`, where);
+    const symbol = `${rootName}${chord}${bassPart}`;
+    const slot = `${measureIndex}:${quant}`;
+    const kept = this.chordSlots.get(slot);
+    if (kept !== undefined) {
+      // Two parts may carry the same symbol at the same beat.
+      if (kept !== symbol) w.add('harmony-same-beat', SAME_BEAT_WARNING, where);
+      return;
+    }
+    if (chord !== read) {
+      // A simpler symbol beats a missing one
+      w.add(
+        `chord-simplified:${wanted}`,
+        `Chord symbol "${wanted}" was simplified to "${symbol}"`,
+        where
+      );
+    }
+    this.chordSlots.set(slot, symbol);
+    this.chords.push({
+      id: chordId(),
+      measure: measureIndex,
+      quant,
+      symbol,
+      ...(kindText && kindText !== chord && { kindText }),
+    });
   }
 }
 

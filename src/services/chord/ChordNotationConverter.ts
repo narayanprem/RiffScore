@@ -6,7 +6,7 @@
  * @tested src/__tests__/services/ChordService.test.ts
  */
 
-import { Chord, Note } from 'tonal';
+import { Note } from 'tonal';
 import type { ChordNotation } from './types';
 import { ROMAN_NUMERALS, ROMAN_TO_DEGREE, SOLFEGE_MAP } from './constants';
 import {
@@ -14,7 +14,8 @@ import {
   parseKeySignature,
   isMinorChord,
   isDiminishedChord,
-  isAugmentedChord,
+  splitChordSymbol,
+  getTonalChord,
 } from './utils';
 
 // ============================================================================
@@ -113,7 +114,7 @@ export const toRomanNumeral = (
   keySignature: string,
   useSymbols: boolean
 ): string => {
-  const parsed = Chord.get(symbol.split('/')[0]);
+  const parsed = getTonalChord(symbol);
   if (!parsed.tonic) return symbol;
 
   const root = parsed.tonic;
@@ -133,20 +134,12 @@ export const toRomanNumeral = (
   // Handle accidentals
   const accidental = getNonDiatonicAccidental(root, keySignature);
 
-  // Build extension
-  let extension = '';
-  if (symbol.includes('maj7')) {
-    extension = useSymbols ? 'Δ7' : 'maj7';
-  } else if (symbol.includes('7')) {
-    extension = '7';
-  }
+  // The case already says minor; everything else in the suffix is written out
+  const suffix = splitChordSymbol(symbol)
+    .suffix.replace(/^m(?!aj)/, '')
+    .replace(/^dim/, useSymbols ? '°' : 'o');
 
-  // Handle diminished symbol
-  if (isDim) {
-    numeral += useSymbols ? '°' : 'o';
-  }
-
-  return `${accidental}${numeral}${extension}`;
+  return `${accidental}${numeral}${useSymbols ? applySymbols(suffix) : suffix}`;
 };
 
 /**
@@ -180,17 +173,11 @@ export const fromRomanNumeral = (input: string, keySignature: string): string =>
 
   root = Note.pitchClass(root) || root;
 
-  // Determine quality
-  const hasExplicitQuality = /^(m|maj|dim|aug|°|\+)/i.test(suffix);
-  let quality = '';
-  if (!hasExplicitQuality && isLowercase) {
-    quality = 'm';
-  }
+  // A lowercase numeral is minor, unless the suffix itself names the triad
+  const namesTriad = /^(m(?!aj)|-|dim|aug|[o°ºøh+])/i.test(suffix);
+  const quality = isLowercase && !namesTriad ? 'm' : '';
 
-  // Clean suffix
-  const cleanSuffix = suffix.replace(/^(m|maj|dim|aug|°|\+)/i, '');
-
-  return `${root}${quality}${cleanSuffix}`;
+  return `${root}${quality}${suffix}`;
 };
 
 // ============================================================================
@@ -201,27 +188,15 @@ export const fromRomanNumeral = (input: string, keySignature: string): string =>
  * Convert canonical chord to Nashville number notation.
  */
 export const toNashville = (symbol: string, keySignature: string): string => {
-  const parsed = Chord.get(symbol.split('/')[0]);
+  const parsed = getTonalChord(symbol);
   if (!parsed.tonic) return symbol;
 
   const root = parsed.tonic;
   const degree = getScaleDegree(root, keySignature);
 
   const accidental = getNonDiatonicAccidental(root, keySignature);
-  const isMinor = isMinorChord(symbol);
-  const qualitySuffix = isMinor ? 'm' : '';
 
-  // Extract extension
-  let extension = '';
-  if (symbol.includes('maj7')) {
-    extension = 'maj7';
-  } else if (symbol.includes('7')) {
-    extension = '7';
-  } else if (symbol.includes('9')) {
-    extension = '9';
-  }
-
-  return `${accidental}${degree}${qualitySuffix}${extension}`;
+  return `${accidental}${degree}${splitChordSymbol(symbol).suffix}`;
 };
 
 /**
@@ -253,11 +228,17 @@ export const fromNashville = (input: string, keySignature: string): string => {
 // SOLFEGE NOTATION
 // ============================================================================
 
+/** What follows the syllable: the chord's suffix, with a dash for minor. */
+const toSolfegeSuffix = (symbol: string, useSymbols: boolean): string => {
+  const suffix = splitChordSymbol(symbol).suffix.replace(/^m(?!aj)/, '-');
+  return useSymbols ? applySymbols(suffix) : suffix;
+};
+
 /**
  * Convert canonical chord to fixed-do solfege.
  */
 export const toFixedDo = (symbol: string, useSymbols: boolean): string => {
-  const parsed = Chord.get(symbol.split('/')[0]);
+  const parsed = getTonalChord(symbol);
   if (!parsed.tonic) return symbol;
 
   const note = Note.get(parsed.tonic);
@@ -268,32 +249,14 @@ export const toFixedDo = (symbol: string, useSymbols: boolean): string => {
   if (note.alt && note.alt > 0) accidental = '#';
   if (note.alt && note.alt < 0) accidental = 'b';
 
-  // Get quality using shared utilities
-  let quality = '';
-  if (isMinorChord(symbol)) {
-    quality = '-';
-  } else if (isDiminishedChord(symbol)) {
-    quality = useSymbols ? '°' : 'dim';
-  } else if (isAugmentedChord(symbol)) {
-    quality = useSymbols ? '+' : 'aug';
-  }
-
-  // Get extension
-  let extension = '';
-  if (symbol.includes('maj7')) {
-    extension = useSymbols ? 'Δ7' : 'maj7';
-  } else if (symbol.includes('7')) {
-    extension = '7';
-  }
-
-  return `${syllable}${accidental}${quality}${extension}`;
+  return `${syllable}${accidental}${toSolfegeSuffix(symbol, useSymbols)}`;
 };
 
 /**
  * Convert canonical chord to movable-do solfege.
  */
-export const toMovableDo = (symbol: string, keySignature: string, _useSymbols: boolean): string => {
-  const parsed = Chord.get(symbol.split('/')[0]);
+export const toMovableDo = (symbol: string, keySignature: string, useSymbols: boolean): string => {
+  const parsed = getTonalChord(symbol);
   if (!parsed.tonic) return symbol;
 
   const root = parsed.tonic;
@@ -302,19 +265,7 @@ export const toMovableDo = (symbol: string, keySignature: string, _useSymbols: b
   const syllables = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
   const syllable = syllables[degree - 1] || 'Do';
 
-  // Get quality using shared utility
-  let quality = '';
-  if (isMinorChord(symbol)) {
-    quality = '-';
-  }
-
-  // Get extension
-  let extension = '';
-  if (symbol.includes('7')) {
-    extension = '7';
-  }
-
-  return `${syllable}${quality}${extension}`;
+  return `${syllable}${toSolfegeSuffix(symbol, useSymbols)}`;
 };
 
 // ============================================================================
@@ -326,8 +277,8 @@ export const toMovableDo = (symbol: string, keySignature: string, _useSymbols: b
  */
 export const applySymbols = (symbol: string): string => {
   return symbol
-    .replace(/maj7/g, 'Δ7')
-    .replace(/dim7?/g, (match) => (match === 'dim7' ? '°7' : '°'))
+    .replace(/maj(?=\d)/g, 'Δ')
+    .replace(/dim/g, '°')
     .replace(/aug/g, '+');
 };
 

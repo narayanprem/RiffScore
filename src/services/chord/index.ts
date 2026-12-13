@@ -27,20 +27,23 @@ export {
   ROMAN_NUMERALS,
   ROMAN_TO_DEGREE,
   QUALITY_NAMES,
+  CHORD_TONE_NAMES,
 } from './constants';
 
 // Utilities
 export {
+  splitChordSymbol,
+  splitChordSuffix,
+  getTonalChord,
   isMinorChord,
   isDiminishedChord,
-  isAugmentedChord,
   parseKeySignature,
   getScaleForKey,
   getQuantsPerMeasure,
 } from './utils';
 
 // Parser
-export { detectNotation, parseChord, normalizeChordSymbol } from './ChordParser';
+export { detectNotation, parseChord, normalizeChordSuffix } from './ChordParser';
 
 // Notation Converter
 export {

@@ -189,7 +189,7 @@ describe('MusicXML Chord Symbol Export', () => {
 
     expect(xml).toContain('<harmony>');
     expect(xml).toContain('<root-step>C</root-step>');
-    expect(xml).toContain('<kind>major</kind>');
+    expect(xml).toContain('<kind text="">major</kind>');
     expect(xml).toContain('</harmony>');
   });
 
@@ -198,7 +198,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>A</root-step>');
-    expect(xml).toContain('<kind>minor</kind>');
+    expect(xml).toContain('<kind text="m">minor</kind>');
   });
 
   it('exports dominant seventh chord correctly', () => {
@@ -206,7 +206,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>G</root-step>');
-    expect(xml).toContain('<kind>dominant</kind>');
+    expect(xml).toContain('<kind text="7">dominant</kind>');
   });
 
   it('exports major seventh chord correctly', () => {
@@ -214,7 +214,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>C</root-step>');
-    expect(xml).toContain('<kind>major-seventh</kind>');
+    expect(xml).toContain('<kind text="maj7">major-seventh</kind>');
   });
 
   it.each([
@@ -231,14 +231,14 @@ describe('MusicXML Chord Symbol Export', () => {
     const score = createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol }]);
     const xml = generateMusicXML(score);
 
-    expect(xml).toContain(`<kind>${kind}</kind>`);
+    expect(xml).toContain(`>${kind}</kind>`);
   });
 
   it('exports add/altered chord degrees instead of dropping them', () => {
     const add = generateMusicXML(
       createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'Cadd9' }])
     );
-    expect(add).toContain('<kind>major</kind>');
+    expect(add).toContain('<kind text="add9">major</kind>');
     expect(add).toContain('<degree-value>9</degree-value>');
     expect(add).toContain('<degree-alter>0</degree-alter>');
     expect(add).toContain('<degree-type>add</degree-type>');
@@ -246,7 +246,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const altered = generateMusicXML(
       createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'C7b9' }])
     );
-    expect(altered).toContain('<kind>dominant</kind>');
+    expect(altered).toContain('<kind text="7b9">dominant</kind>');
     expect(altered).toContain('<degree-value>9</degree-value>');
     expect(altered).toContain('<degree-alter>-1</degree-alter>');
     expect(altered).toContain('<degree-type>alter</degree-type>');
@@ -257,7 +257,7 @@ describe('MusicXML Chord Symbol Export', () => {
       createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'Bm7b5' }])
     );
 
-    expect(xml).toContain('<kind>half-diminished</kind>');
+    expect(xml).toContain('<kind text="m7b5">half-diminished</kind>');
     expect(xml).not.toContain('<degree-value>5</degree-value>');
   });
 
@@ -266,10 +266,68 @@ describe('MusicXML Chord Symbol Export', () => {
       createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'C7sus4' }])
     );
 
-    expect(xml).toContain('<kind>dominant</kind>');
+    expect(xml).toContain('<kind text="7sus4">dominant</kind>');
     expect(xml).toContain('<degree-value>4</degree-value>');
     expect(xml).toContain('<degree-alter>0</degree-alter>');
     expect(xml).toContain('<degree-type>add</degree-type>');
+    // The fourth stands in place of the third, not beside it
+    expect(xml).toMatch(
+      /<degree-value>3<\/degree-value>\s*<degree-alter>0<\/degree-alter>\s*<degree-type>subtract</
+    );
+  });
+
+  it.each([
+    // A score from elsewhere may spell its symbols as it likes
+    ['C4', 'suspended-fourth', 0],
+    ['C7M', 'major-seventh', 0],
+    ['Cm/maj7', 'major-minor', 0],
+    ['C7(b9)', 'dominant', 1],
+    ['C69', 'major-sixth', 1],
+    ['Cm69', 'minor-sixth', 1],
+  ])('reads the spelling %s before it writes it', (symbol, kind, degrees) => {
+    const xml = generateMusicXML(
+      createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol }])
+    );
+
+    expect(xml).toContain(`>${kind}</kind>`);
+    expect(xml.split('<degree ')).toHaveLength(degrees + 1);
+    expect(xml).not.toContain('<bass>');
+  });
+
+  it('names a chord it cannot describe instead of calling it major', () => {
+    const xml = generateMusicXML(
+      createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'Ab"<7alt>"/Eb' }])
+    );
+
+    expect(xml).toContain('<root-alter>-1</root-alter>');
+    expect(xml).toContain('<kind text="&quot;&lt;7alt&gt;&quot;">other</kind>');
+    expect(xml).toContain('<bass-step>E</bass-step>');
+  });
+
+  it('writes the name a file gave the chord, and hides only the degrees that name holds', () => {
+    const degreeUnder = (kindText?: string) => {
+      const xml = generateMusicXML(
+        createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'G7b9', kindText }])
+      );
+      return [/<kind[^>]*>/.exec(xml)?.[0], /<degree(?!-)[^>]*>/.exec(xml)?.[0]];
+    };
+
+    expect(degreeUnder()).toEqual(['<kind text="7b9">', '<degree print-object="no">']);
+    expect(degreeUnder('7(b9)')).toEqual(['<kind text="7(b9)">', '<degree print-object="no">']);
+    expect(degreeUnder('7')).toEqual(['<kind text="7">', '<degree>']);
+    expect(degreeUnder('"7" & more')).toEqual([
+      '<kind text="&quot;7&quot; &amp; more">',
+      '<degree>',
+    ]);
+  });
+
+  it('exports a double accidental of the root', () => {
+    const xml = generateMusicXML(
+      createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'F##m' }])
+    );
+
+    expect(xml).toContain('<root-alter>2</root-alter>');
+    expect(xml).toContain('<kind text="m">minor</kind>');
   });
 
   it('exports minor seventh chord correctly', () => {
@@ -277,7 +335,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>D</root-step>');
-    expect(xml).toContain('<kind>minor-seventh</kind>');
+    expect(xml).toContain('<kind text="m7">minor-seventh</kind>');
   });
 
   it('exports diminished chord correctly', () => {
@@ -285,7 +343,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>B</root-step>');
-    expect(xml).toContain('<kind>diminished</kind>');
+    expect(xml).toContain('<kind text="dim">diminished</kind>');
   });
 
   it('exports augmented chord correctly', () => {
@@ -293,7 +351,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>C</root-step>');
-    expect(xml).toContain('<kind>augmented</kind>');
+    expect(xml).toContain('<kind text="aug">augmented</kind>');
   });
 
   it('exports half-diminished chord correctly', () => {
@@ -301,7 +359,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>B</root-step>');
-    expect(xml).toContain('<kind>half-diminished</kind>');
+    expect(xml).toContain('<kind text="m7b5">half-diminished</kind>');
   });
 
   it('exports suspended fourth chord correctly', () => {
@@ -309,7 +367,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>D</root-step>');
-    expect(xml).toContain('<kind>suspended-fourth</kind>');
+    expect(xml).toContain('<kind text="sus4">suspended-fourth</kind>');
   });
 
   it('exports suspended second chord correctly', () => {
@@ -317,7 +375,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>G</root-step>');
-    expect(xml).toContain('<kind>suspended-second</kind>');
+    expect(xml).toContain('<kind text="sus2">suspended-second</kind>');
   });
 
   it('exports sharp root note with root-alter', () => {
@@ -326,7 +384,7 @@ describe('MusicXML Chord Symbol Export', () => {
 
     expect(xml).toContain('<root-step>F</root-step>');
     expect(xml).toContain('<root-alter>1</root-alter>');
-    expect(xml).toContain('<kind>minor</kind>');
+    expect(xml).toContain('<kind text="m">minor</kind>');
   });
 
   it('exports flat root note with root-alter', () => {
@@ -335,7 +393,7 @@ describe('MusicXML Chord Symbol Export', () => {
 
     expect(xml).toContain('<root-step>B</root-step>');
     expect(xml).toContain('<root-alter>-1</root-alter>');
-    expect(xml).toContain('<kind>dominant</kind>');
+    expect(xml).toContain('<kind text="7">dominant</kind>');
   });
 
   it('exports slash chord with bass element', () => {
@@ -343,7 +401,7 @@ describe('MusicXML Chord Symbol Export', () => {
     const xml = generateMusicXML(score);
 
     expect(xml).toContain('<root-step>C</root-step>');
-    expect(xml).toContain('<kind>major</kind>');
+    expect(xml).toContain('<kind text="">major</kind>');
     expect(xml).toContain('<bass>');
     expect(xml).toContain('<bass-step>E</bass-step>');
     expect(xml).toContain('</bass>');

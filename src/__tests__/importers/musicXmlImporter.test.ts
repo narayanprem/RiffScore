@@ -1089,31 +1089,63 @@ describe('MusicXML importer — harmony', () => {
     expect(ok(tune(xml + note('C4', 'whole'))).chordTrack?.map((c) => c.symbol)).toEqual([symbol]);
   });
 
-  it('simplifies a symbol the chord parser cannot hold instead of dropping it', () => {
-    const add9OverA = harmony(
-      'F',
-      'major',
-      '<degree><degree-value>9</degree-value><degree-alter>0</degree-alter><degree-type>add</degree-type></degree><bass><bass-step>A</bass-step></bass>'
-    );
-    const r = parseMusicXML(tune(add9OverA + note('F4', 'whole')));
-    expect(r.ok && r.score.chordTrack?.map((c) => c.symbol)).toEqual(['F/A']);
-    expect(r.warnings).toEqual(['Chord symbol "Fadd9/A" was simplified to "F/A" (bar 1)']);
-    // The parser reads "maj9" as a dominant ninth, so the major quality is kept at the seventh.
-    const maj9 = parseMusicXML(tune(harmony('C', 'major-ninth') + note('C4', 'whole')));
-    expect(maj9.ok && maj9.score.chordTrack?.map((c) => c.symbol)).toEqual(['Cmaj7']);
-    expect(maj9.warnings).toEqual(['Chord symbol "Cmaj9" was simplified to "Cmaj7" (bar 1)']);
+  const degree = (value: number, alter = 0, type = 'add') =>
+    `<degree><degree-value>${value}</degree-value><degree-alter>${alter}</degree-alter><degree-type>${type}</degree-type></degree>`;
+  const named = (text: string, kind: string, extra = '') =>
+    harmony('C', kind, extra).replace('<kind>', `<kind text="${text}">`);
+
+  it.each([
+    [
+      'an added tone under a bass',
+      harmony('C', 'major', `${degree(9)}<bass><bass-step>E</bass-step></bass>`),
+      'Cadd9/E',
+    ],
+    ['a major ninth', harmony('C', 'major-ninth'), 'Cmaj9'],
+    [
+      'an altered tone, added or altered',
+      harmony('C', 'dominant', degree(9, -1) + degree(11, 1, 'alter')),
+      'C7b9#11',
+    ],
+    ['a raised fifth', harmony('C', 'major', degree(5, 1, 'alter')), 'Caug'],
+    ['a natural ninth on a seventh', harmony('C', 'dominant', degree(9)), 'C9'],
+    [
+      'a fourth in place of the third',
+      harmony('C', 'dominant', degree(4) + degree(3, 0, 'subtract')),
+      'C7sus4',
+    ],
+    ['a fourth with the third still named', harmony('C', 'dominant', degree(4)), 'C7sus4'],
+    ['a seventh on a suspended chord', harmony('C', 'suspended-fourth', degree(7)), 'C7sus4'],
+    [
+      'a second in place of the third',
+      harmony('C', 'major', degree(2) + degree(3, 0, 'subtract')),
+      'Csus2',
+    ],
+    ['a text for the kind', named('7M', 'major-seventh'), 'Cmaj7'],
+    ['a text that says more than the kind', named('7(b9)', 'dominant'), 'C7b9'],
+    ['a text that raises the fifth', named('7(#5)', 'dominant'), 'Caug7'],
+    ['a text for a kind of its own', named('7(b9)', 'other'), 'C7b9'],
+    ['a text that says the same as the degrees', named('7(4)', 'other', degree(4)), 'C7sus4'],
+    ['a text beside the degrees', named('7', 'dominant', degree(9, -1)), 'C7b9'],
+  ])('reads %s', (_what, xml, symbol) => {
+    const r = parseMusicXML(tune(xml + note('C4', 'whole')));
+    expect(r.ok && r.score.chordTrack?.map((c) => c.symbol)).toEqual([symbol]);
+    expect(r.warnings).toEqual([]);
   });
 
-  it('never lets an altered tone re-spell the root', () => {
-    const flatNine = harmony(
-      'C',
-      'major',
-      '<degree><degree-value>9</degree-value><degree-alter>-1</degree-alter><degree-type>add</degree-type></degree>'
-    );
-    const r = parseMusicXML(tune(flatNine + note('C4', 'whole')));
-    const symbols = r.ok ? r.score.chordTrack?.map((c) => c.symbol) : [];
-    expect(symbols).toHaveLength(1);
-    expect(symbols?.[0]).toMatch(/^C(?![#b])/);
+  it.each([
+    // Simplified to the nearest chord the parser holds, with its bass
+    [harmony('C', 'major-11th', '<bass><bass-step>E</bass-step></bass>'), 'Cmaj11/E', 'Cmaj9/E'],
+    [harmony('C', 'dominant', degree(5, 0, 'subtract')), 'C7no5', 'C7'],
+    [harmony('C', 'diminished', degree(7)), 'Cdimadd7', 'Cdim'],
+    // An accidental right after the root would belong to it: this is not a chord on C flat
+    [harmony('C', 'major', degree(9, -1)), 'C(b9)', 'C'],
+    // The text says what the kind does not
+    [named('7alt', 'dominant'), 'C7alt', 'C7'],
+    [named('7(4)', 'suspended-fourth'), 'C7(4)', 'Csus4'],
+  ])('says so when it has to simplify a symbol: %s', (xml, wanted, symbol) => {
+    const r = parseMusicXML(tune(xml + note('C4', 'whole')));
+    expect(r.ok && r.score.chordTrack?.map((c) => c.symbol)).toEqual([symbol]);
+    expect(r.warnings).toEqual([`Chord symbol "${wanted}" was simplified to "${symbol}" (bar 1)`]);
   });
 
   it('anchors symbols at the cursor (plus <offset>), keeps the first at a beat, and skips "none"', () => {
@@ -1192,12 +1224,14 @@ describe('MusicXML importer — harmony', () => {
   it('reports symbols it cannot read', () => {
     const xml = tune(
       harmony('C', 'Tristan') +
+        named('7alt', 'other') +
         '<harmony><function>V</function><kind>major</kind></harmony>' +
         note('C4', 'whole')
     );
     expect(ok(xml).chordTrack).toEqual([]);
     expect(warningsOf(xml)).toEqual([
       'Chord kind "Tristan" is not supported; the chord symbol was dropped (bar 1)',
+      'Unrecognized chord symbol "C7alt" was ignored (bar 1)',
       'Functional (Roman numeral) chord symbols were ignored (bar 1)',
     ]);
   });

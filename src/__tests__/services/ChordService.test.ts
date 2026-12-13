@@ -162,9 +162,123 @@ describe('ChordService - Parsing', () => {
         const result = parseChord('C7#9');
         expect(result.ok).toBe(true);
         if (result.ok) {
-          // Symbol should contain the alteration
-          expect(result.symbol).toContain('7');
+          expect(result.symbol).toBe('C7#9');
+          expect(result.components).toEqual({
+            root: 'C',
+            quality: '',
+            extension: '7',
+            alterations: ['#9'],
+            bass: null,
+          });
         }
+      });
+
+      it.each([
+        'C7b9',
+        'C7#9',
+        'C7b5',
+        'C7#11',
+        'C7b13',
+        'C7b9b13',
+        'C7#5#9',
+        'C9b5',
+        'C13b9',
+        'C7sus4',
+        'C9sus4',
+        'C13sus4',
+        'C7b9sus4',
+        'Cmaj9',
+        'Cmaj13',
+        'Cmaj7#5',
+        'Cmaj7#11',
+        'Cmaj7b5',
+        'Cadd9',
+        'Cmadd9',
+        'C69',
+        'Cm69',
+        'Cm11',
+        'Cm9b5',
+        'Cmmaj7',
+        'Cmmaj9',
+        'C7add13',
+        'Csus4add9',
+        'Caug7',
+        'Cdim7',
+      ])('keeps %s as it is', (symbol) => {
+        expect(getSymbol(symbol)).toBe(symbol);
+      });
+
+      it.each([
+        // The seventh, with the M after the number
+        ['C7M', 'Cmaj7'],
+        ['F7M', 'Fmaj7'],
+        ['C7M(9)', 'Cmaj9'],
+        ['Cm7M', 'Cmmaj7'],
+        ['Cm(maj7)', 'Cmmaj7'],
+        ['Cm/maj7', 'Cmmaj7'],
+        // The ordinal sign for the degree sign
+        ['Bº', 'Bdim'],
+        ['Bº7', 'Bdim7'],
+        // Tones in brackets, or after a slash
+        ['Bm7(b5)', 'Bm7b5'],
+        ['G7(b9)', 'G7b9'],
+        ['G7(9)', 'G9'],
+        ['G7/9', 'G9'],
+        ['G7(13)', 'G13'],
+        ['G7(b9,13)', 'G13b9'],
+        ['G7(b13/#9)', 'G7#9b13'],
+        ['Dm7(11)', 'Dm11'],
+        ['C7(4)', 'C7sus4'],
+        ['C7/4(9)', 'C9sus4'],
+        ['E7(#5)', 'Eaug7'],
+        ['E7[#5]', 'Eaug7'],
+        ['C6/9', 'C69'],
+        ['C6(9)', 'C69'],
+        ['C(add9)', 'Cadd9'],
+        ['C(9)', 'Cadd9'],
+        ['C7/9/E', 'C9/E'],
+        // The sign after the number, or in place of the accidental
+        ['C5+', 'Caug'],
+        ['C+5', 'Caug'],
+        ['E7(5+)', 'Eaug7'],
+        ['G7(9-)', 'G7b9'],
+        ['G7/9+', 'G7#9'],
+        ['Cm7-5', 'Cm7b5'],
+        ['C7+9', 'C7#9'],
+        ['C+7', 'Caug7'],
+        ['Cm(b5)', 'Cdim'],
+        // Other names
+        ['C4', 'Csus4'],
+        ['C2', 'Cadd9'],
+        ['C7sus', 'C7sus4'],
+        ['Cma7', 'Cmaj7'],
+        ['Cmajor7', 'Cmaj7'],
+        ['CΔ9', 'Cmaj9'],
+        ['C-maj7', 'Cmmaj7'],
+        ['Cminor', 'Cm'],
+        ['C7#4', 'C7#11'],
+        ['C 7 sus4', 'C7sus4'],
+        // A root F is not the syllable Fa
+        ['Fadd9', 'Fadd9'],
+        ['Faug', 'Faug'],
+        ['Fa7', 'F7'],
+        ['Sol7M', 'Gmaj7'],
+      ])('reads %s as %s', (input, symbol) => {
+        expect(getSymbol(input)).toBe(symbol);
+      });
+
+      it.each([
+        ['Imaj7', 'Cmaj7'],
+        ['vii°', 'Bdim'],
+        ['viio7', 'Bdim7'],
+        ['ii7(b5)', 'Dm7b5'],
+        ['iim7', 'Dm7'],
+        ['iimaj7', 'Dmmaj7'],
+        ['V7(b9)', 'G7b9'],
+        ['57(b9)', 'G7b9'],
+        ['4maj9', 'Fmaj9'],
+      ])('keeps the quality of %s in C: %s', (input, symbol) => {
+        expect(getSymbol(input)).toBe(symbol);
       });
 
       it('parses slash chords', () => {
@@ -243,6 +357,27 @@ describe('ChordService - Parsing', () => {
         if (!result.ok) {
           expect(result.code).toBe('CHORD_INVALID_ROOT');
         }
+      });
+
+      it.each([
+        ['C7alt', '7alt'],
+        ['C7no5', '7no5'],
+        ['Cadd11', 'add11'],
+        ['C(b9)', '(b9)'],
+        ['Cm(maj)', 'm(maj)'],
+        ['C7sus2sus4', '7sus2sus4'],
+        ['C67', '67'],
+        ['Cxyz', 'yz'],
+      ])('refuses %s, which it cannot hold, and names what it could not read', (input, suffix) => {
+        expect(parseChord(input)).toEqual({
+          ok: false,
+          code: 'CHORD_INVALID_QUALITY',
+          message: `Unrecognized chord quality "${suffix}"`,
+        });
+      });
+
+      it('returns error for a second bass note', () => {
+        expect(parseChord('C/E/G')).toMatchObject({ ok: false, code: 'CHORD_INVALID_BASS' });
       });
 
       it('returns error for invalid bass note in slash chord', () => {
@@ -488,6 +623,32 @@ describe('ChordService - Notation Conversion', () => {
     });
   });
 
+  describe('the whole chord in every notation', () => {
+    it.each([
+      // symbol, roman, nashville, fixedDo, movableDo
+      ['G7b9', 'V7b9', '57b9', 'Sol7b9', 'Sol7b9'],
+      ['Cmaj9', 'Imaj9', '1maj9', 'Domaj9', 'Domaj9'],
+      ['G9sus4', 'V9sus4', '59sus4', 'Sol9sus4', 'Sol9sus4'],
+      ['F6', 'IV6', '46', 'Fa6', 'Fa6'],
+      ['Dm7b5', 'ii7b5', '2m7b5', 'Re-7b5', 'Re-7b5'],
+      ['Cmmaj7', 'imaj7', '1mmaj7', 'Do-maj7', 'Do-maj7'],
+      ['Bdim7', 'viio7', '7dim7', 'Sidim7', 'Sidim7'],
+      ['Caug7', 'Iaug7', '1aug7', 'Doaug7', 'Doaug7'],
+    ])('%s is written %s, %s, %s and %s', (symbol, roman, nashville, fixedDo, movableDo) => {
+      expect(toRomanNumeral(symbol, 'C', false)).toBe(roman);
+      expect(toNashville(symbol, 'C')).toBe(nashville);
+      expect(toFixedDo(symbol, false)).toBe(fixedDo);
+      expect(toMovableDo(symbol, 'C', false)).toBe(movableDo);
+    });
+
+    it('uses symbols when asked to', () => {
+      expect(toRomanNumeral('Caug7', 'C', true)).toBe('I+7');
+      expect(toRomanNumeral('Cmaj9', 'C', true)).toBe('IΔ9');
+      expect(toFixedDo('Bdim7', true)).toBe('Si°7');
+      expect(toMovableDo('Cmaj7', 'C', true)).toBe('DoΔ7');
+    });
+  });
+
   describe('convertNotation', () => {
     it('converts to all notation systems', () => {
       expect(convertNotation('G7', 'letter', 'C', false)).toBe('G7');
@@ -501,6 +662,11 @@ describe('ChordService - Notation Conversion', () => {
   describe('applySymbols', () => {
     it('replaces maj with triangle', () => {
       expect(applySymbols('Cmaj7')).toBe('CΔ7');
+    });
+
+    it('replaces maj with triangle before every extension', () => {
+      expect(applySymbols('Cmaj9')).toBe('CΔ9');
+      expect(applySymbols('Cmmaj7')).toBe('CmΔ7');
     });
 
     it('replaces dim with degree symbol', () => {
@@ -565,6 +731,21 @@ describe('ChordService - Voicing', () => {
       expect(voicing).toEqual([]);
     });
 
+    it.each([
+      ['G7b9', ['G2', 'B3', 'D4', 'F4', 'Ab4']],
+      ['G7#9', ['G2', 'B3', 'D4', 'F4', 'A#4']],
+      ['C7b5', ['C3', 'E3', 'Gb4', 'Bb4']],
+      ['Caug7', ['C3', 'E3', 'G#4', 'Bb4']],
+      ['C7sus4', ['C3', 'F3', 'G4', 'Bb4']],
+      ['Cmaj9', ['C3', 'E3', 'G4', 'B4', 'D4']],
+      ['Cmmaj7', ['C3', 'Eb3', 'G4', 'B4']],
+      ['Cmaj7b5', ['C3', 'E3', 'Gb4', 'B4']],
+      ['C7b5b9', ['C3', 'E3', 'Gb4', 'Bb4', 'Db4']],
+      ['Caugadd9', ['C3', 'E3', 'G#4', 'D4']],
+    ])('plays the tones of %s', (symbol, notes) => {
+      expect(getChordVoicing(symbol)).toEqual(notes);
+    });
+
     it('limits extensions to prevent too many notes', () => {
       const voicing = getChordVoicing('C13');
       expect(voicing.length).toBeLessThanOrEqual(5);
@@ -621,6 +802,23 @@ describe('ChordService - Accessibility', () => {
     it('expands slash chords', () => {
       expect(getAccessibleChordName('C/E')).toBe('C major over E');
       expect(getAccessibleChordName('Am/G')).toBe('A minor over G');
+    });
+
+    it.each([
+      ['G7b9', 'G dominant seventh flat nine'],
+      ['C7sus4', 'C dominant seventh suspended fourth'],
+      ['C13#11', 'C thirteenth sharp eleven'],
+      ['Cmaj9', 'C major ninth'],
+      ['Cadd9', 'C major add nine'],
+      ['C69', 'C major sixth add nine'],
+      ['Cmmaj7', 'C minor major seventh'],
+      ['Caug7', 'C augmented seventh'],
+      ['Cm11', 'C minor eleventh'],
+      ['C5', 'C fifth'],
+      ['CM7sus4/G', 'C major seventh suspended fourth over G'],
+      ['Cxyz', 'Cxyz'],
+    ])('names every tone of %s: %s', (symbol, name) => {
+      expect(getAccessibleChordName(symbol)).toBe(name);
     });
 
     it('handles complex chords', () => {

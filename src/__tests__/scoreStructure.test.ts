@@ -91,6 +91,10 @@ describe('findScoreStructureProblem', () => {
     [{ ...sound(), chordTrack: {} }, 'chordTrack must be an array'],
     [{ ...sound(), chordTrack: [null] }, 'chordTrack[0] must be an object'],
     [
+      { ...sound(), chordTrack: [{ measure: 0, quant: 0, symbol: 'C', kindText: 7 }] },
+      'chordTrack[0].kindText must be a string',
+    ],
+    [
       { ...sound(), chordTrack: [{ measure: 0, quant: 'x', symbol: 'C' }] },
       'chordTrack[0].quant must be a number, zero or more',
     ],
