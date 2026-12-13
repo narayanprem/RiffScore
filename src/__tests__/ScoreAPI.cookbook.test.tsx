@@ -540,6 +540,21 @@ describe('Cookbook: Editing Recipes', () => {
     // Here we just verify it doesn't crash and returns the API for chaining.
     expect(score.ok).toBe(true);
   });
+
+  /**
+   * Recipe: Choose the Length of the Next Clicked Note (setEntry)
+   */
+  test('setEntry - keeps the length when only the dot changes', () => {
+    render(<RiffScore id="cookbook-entry" />);
+    const score = getAPI('cookbook-entry');
+
+    act(() => {
+      score.setEntry({ duration: 'half', dotted: true });
+      score.setEntry({ dotted: false });
+    });
+
+    expect(score.result.details).toEqual({ duration: 'half', dotted: false });
+  });
 });
 
 // =============================================================================

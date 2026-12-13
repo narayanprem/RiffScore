@@ -288,6 +288,15 @@ export function useScoreAPI({
           });
         }
       },
+      setEntry: ({ duration, dotted }) => {
+        // As for setInputMode: a setEntry().move() in one turn steps with the new length.
+        toolsRef.current = {
+          ...toolsRef.current,
+          activeDuration: duration ?? toolsRef.current.activeDuration,
+          isDotted: dotted ?? toolsRef.current.isDotted,
+        };
+        toolsRef.current.setEntry({ duration, dotted });
+      },
       // API Feedback Internals
       setResult,
       get debugMode() {

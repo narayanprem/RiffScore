@@ -184,6 +184,16 @@ score.selectAll('measure')
    .setInputMode('rest');  // Switch to rest entry mode
 ```
 
+### Choose the Length of the Next Clicked Note
+
+```javascript
+const score = window.riffScore.active;
+
+// From your own toolbar: the ghost note and the next click take it, selected notes do not
+score.setEntry({ duration: 'half', dotted: true });
+score.setEntry({ dotted: false });  // still a half note
+```
+
 ### Repeat a Section with Endings
 
 Four measures, the first two played three times: the last of them has one ending for the first two

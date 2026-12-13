@@ -48,6 +48,8 @@ export interface APIContext {
   setTheme: (name: string) => void;
   setZoom: (zoom: number) => void;
   setInputMode: (mode: 'note' | 'rest') => void;
+  /** Sets the length and the dot of the next entered note; values are already checked. */
+  setEntry: (entry: { duration?: string; dotted?: boolean }) => void;
 
   /** Playback controls (from usePlayback hook) */
   playback?: {

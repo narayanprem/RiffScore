@@ -129,10 +129,11 @@ For user-facing display, use `toDisplayMeasureNumber()` from `@/utils/measureInd
 | `toggleTie` | `toggleTie()` | ✅ | Toggle tie to next note. |
 | `setTie` | `setTie(boolean)` | ✅ | Explicit tie setting. |
 | `setInputMode` | `setInputMode('note' \| 'rest')` | ✅ | Set entry mode (UI state). |
+| `setEntry` | `setEntry({ duration?, dotted? })` | ✅ | Set the length and the dot of the next note entered by click, Enter or MIDI (UI state); a field left out stays. The score and the selection never change, even with notes selected. `addNote` and `addRest` take their own arguments instead. Refuses an unknown `duration`, and a `dotted` that is not a boolean, with `INVALID_DURATION`. |
 
 ### Note values
 
-`addNote`, `addRest`, `setDuration` and `updateEvent({ duration })` share one vocabulary. The score always stores the canonical name; shorthand is accepted and normalized, and case and surrounding spaces are ignored. Anything else is refused with `INVALID_DURATION` before the score, the selection or the history is touched.
+`addNote`, `addRest`, `setEntry`, `setDuration` and `updateEvent({ duration })` share one vocabulary. The score always stores the canonical name; shorthand is accepted and normalized, and case and surrounding spaces are ignored. Anything else is refused with `INVALID_DURATION` before the score, the selection or the history is touched.
 
 | Canonical | Also accepted |
 | :--- | :--- |
@@ -495,7 +496,7 @@ api.clearStatus();
 | :--- | :--- |
 | Invalid `measureNum` | Clamped to valid range. |
 | Invalid `pitch` format | `ok: false`, `code: 'INVALID_PITCH'`. |
-| Unknown note value in `addNote` / `addRest` / `setDuration` / `updateEvent` | `ok: false`, `code: 'INVALID_DURATION'`; nothing changes. |
+| Unknown note value in `addNote` / `addRest` / `setEntry` / `setDuration` / `updateEvent` | `ok: false`, `code: 'INVALID_DURATION'`; nothing changes. |
 | `updateEvent` props that would leave an event the editor cannot hold | `ok: false`, `code: 'INVALID_EVENT'`; nothing changes. |
 | Chord symbol the parser cannot hold, in `addChord` / `updateChord` | `ok: false`, `code: 'CHORD_INVALID_ROOT'`, `'CHORD_INVALID_QUALITY'` or `'CHORD_INVALID_BASS'`; nothing changes. |
 | Malformed score in `loadScore` | `ok: false`, `code: 'INVALID_SCORE'`, the reason in `message` and `details.error`; nothing changes. |

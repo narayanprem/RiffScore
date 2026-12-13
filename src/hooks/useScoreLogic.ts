@@ -156,6 +156,19 @@ export const useScoreLogic = (
   } = useSelection({ score, scoreGetter: () => engine.getState() });
   const [previewNote, setPreviewNote] = useState<PreviewNote | null>(null);
 
+  /** Sets the length and the dot of the next note, and of a ghost that already shows it. */
+  const setEntry: ScoreToolsGroup['setEntry'] = ({ duration, dotted }) => {
+    tools.setEntry({ duration, dotted });
+    setPreviewNote(
+      (ghost) =>
+        ghost && {
+          ...ghost,
+          duration: duration ?? ghost.duration,
+          dotted: dotted ?? ghost.dotted,
+        }
+    );
+  };
+
   // #242 Lane D: transient user-facing feedback (e.g. an overflow rejection). Carries a severity so
   // the banner can render a gentle refusal (amber) rather than always a hard error (red). The nonce
   // lets a repeated identical message re-trigger the banner and its auto-dismiss timer.
@@ -340,6 +353,7 @@ export const useScoreLogic = (
     setActiveDuration,
     isDotted,
     setIsDotted,
+    setEntry,
     activeAccidental,
     activeTie,
     inputMode,
