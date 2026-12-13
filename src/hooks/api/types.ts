@@ -25,7 +25,10 @@ export interface APIContext {
   getSelection: () => Selection;
 
   /** Current entry tools used when navigation creates a ghost cursor. */
-  getEntryState: () => Pick<ScoreToolsGroup, 'activeDuration' | 'isDotted' | 'inputMode'>;
+  getEntryState: () => Pick<
+    ScoreToolsGroup,
+    'activeDuration' | 'isDotted' | 'activeAccidental' | 'inputMode'
+  >;
 
   /** Helper to synchronize selection state between Ref and Engine */
   syncSelection: (sel: Selection) => void;
@@ -47,8 +50,8 @@ export interface APIContext {
   setTheme: (name: string) => void;
   setZoom: (zoom: number) => void;
   setInputMode: (mode: 'note' | 'rest') => void;
-  /** Sets the length and the dot of the next entered note; values are already checked. */
-  setEntry: (entry: { duration?: string; dotted?: boolean }) => void;
+  /** Sets the length, dot and accidental of the next entered note; values are already checked. */
+  setEntry: ScoreToolsGroup['setEntry'];
 
   /** Playback controls (from usePlayback hook) */
   playback?: {

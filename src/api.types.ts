@@ -344,15 +344,25 @@ export interface MusicEditorAPI {
   setInputMode(mode: 'note' | 'rest'): this;
   /**
    * Set the length and the dot of the next note entered in the editor (a click on the staff, Enter,
-   * MIDI), as the toolbar's duration buttons do. A field left out stays as it is. Never changes the
-   * score, the history or the selection: for selected notes use {@link MusicEditorAPI.setDuration}.
+   * MIDI) and the accidental of the next clicked one, as the toolbar's buttons do. A field left out
+   * stays as it is. Never changes the score, the history or the selection: for selected notes use
+   * {@link MusicEditorAPI.setDuration} and {@link MusicEditorAPI.setAccidental}.
    *
    * @param entry.duration - A note value, as for {@link MusicEditorAPI.addNote}. An unknown one, or a
    *   `dotted` that is not a boolean, is refused with `INVALID_DURATION` and neither field changes.
    * @param entry.dotted - Whether the note is dotted
+   * @param entry.accidental - `null` leaves the pitch to the key signature. It stays until it is set
+   *   again or a note is selected: a selected note sets it to its own sharp or flat, or to `null`,
+   *   and again at each change of the score, so call this after `deselectAll()`. A ghost already
+   *   shown takes it; one that the arrow keys make or move later, and a MIDI key, have a pitch of
+   *   their own. Any other value is refused with `INVALID_PITCH`.
    * @status implemented
    */
-  setEntry(entry: { duration?: string; dotted?: boolean }): this;
+  setEntry(entry: {
+    duration?: string;
+    dotted?: boolean;
+    accidental?: 'sharp' | 'flat' | 'natural' | null;
+  }): this;
 
   // --- Modification (Update) ---
   /**

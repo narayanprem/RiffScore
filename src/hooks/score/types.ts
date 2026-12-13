@@ -29,7 +29,11 @@ export interface ScoreToolsGroup {
   setActiveDuration: (duration: string) => void;
   isDotted: boolean;
   setIsDotted: (dotted: boolean) => void;
-  setEntry: (entry: { duration?: string; dotted?: boolean }) => void;
+  setEntry: (entry: {
+    duration?: string;
+    dotted?: boolean;
+    accidental?: 'flat' | 'natural' | 'sharp' | null;
+  }) => void;
   activeAccidental: 'flat' | 'natural' | 'sharp' | null;
   activeTie: boolean;
   inputMode: 'NOTE' | 'REST';

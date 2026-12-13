@@ -28,7 +28,8 @@ import { useModifiers, useEditorMode } from './editor';
 import { useInteraction } from './interaction';
 import { useTupletActions } from './useTupletActions';
 
-import { createDefaultScore, PreviewNote, Score } from '@/types';
+import { createDefaultScore, getActiveStaff, PreviewNote, Score } from '@/types';
+import { resolvePitch } from '@/utils/entry';
 import { readSeedScore } from '@/utils/scoreStructure';
 import { logger, LogLevel } from '@/utils/debug';
 import type { RefusalSeverity } from '@/refusals';
@@ -154,17 +155,27 @@ export const useScoreLogic = (
   } = useSelection({ score, scoreGetter: () => engine.getState() });
   const [previewNote, setPreviewNote] = useState<PreviewNote | null>(null);
 
-  /** Sets the length and the dot of the next note, and of a ghost that already shows it. */
-  const setEntry: ScoreToolsGroup['setEntry'] = ({ duration, dotted }) => {
-    tools.setEntry({ duration, dotted });
-    setPreviewNote(
-      (ghost) =>
-        ghost && {
-          ...ghost,
-          duration: duration ?? ghost.duration,
-          dotted: dotted ?? ghost.dotted,
-        }
-    );
+  /** Sets what the next note takes, also for a ghost that already shows it. */
+  const setEntry: ScoreToolsGroup['setEntry'] = ({ duration, dotted, accidental }) => {
+    tools.setEntry({ duration, dotted, accidental });
+    setPreviewNote((ghost) => {
+      if (!ghost) return null;
+      const current = engine.getState(); // scoreRef still has the old key in the turn that sets one
+      const staffKey = getActiveStaff(current, ghost.staffIndex).keySignature;
+      return {
+        ...ghost,
+        duration: duration ?? ghost.duration,
+        dotted: dotted ?? ghost.dotted,
+        pitch:
+          accidental === undefined
+            ? ghost.pitch
+            : resolvePitch({
+                rawPitch: ghost.pitch,
+                accidental,
+                keySignature: staffKey || current.keySignature || 'C',
+              }),
+      };
+    });
   };
 
   // #242 Lane D: transient user-facing feedback (e.g. an overflow rejection). Carries a severity so

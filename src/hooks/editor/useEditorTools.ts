@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import type { ScoreToolsGroup } from '../score/types';
 
 /**
  * Input mode for entry - determines whether canvas clicks create notes or rests.
@@ -41,15 +42,16 @@ export const useEditorTools = () => {
   };
 
   /**
-   * Sets the length and the dot to given values, as a host's own toolbar does. What is left out
-   * stays as it is.
+   * Sets the length, the dot and the accidental to given values, as a host's own toolbar does. What
+   * is left out stays as it is.
    */
-  const setEntry = (entry: { duration?: string; dotted?: boolean }) => {
+  const setEntry: ScoreToolsGroup['setEntry'] = (entry) => {
     if (entry.duration !== undefined) handleDurationChange(entry.duration);
     if (entry.dotted !== undefined) {
       setIsDotted(entry.dotted);
       setUserSelectedDotted(entry.dotted);
     }
+    if (entry.accidental !== undefined) setActiveAccidental(entry.accidental);
   };
 
   const handleAccidentalToggle = (type: 'flat' | 'natural' | 'sharp' | null) => {

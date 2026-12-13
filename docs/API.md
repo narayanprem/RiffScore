@@ -129,7 +129,7 @@ For user-facing display, use `toDisplayMeasureNumber()` from `@/utils/measureInd
 | `toggleTie` | `toggleTie()` | ✅ | Toggle tie to next note. |
 | `setTie` | `setTie(boolean)` | ✅ | Explicit tie setting. |
 | `setInputMode` | `setInputMode('note' \| 'rest')` | ✅ | Set entry mode (UI state). |
-| `setEntry` | `setEntry({ duration?, dotted? })` | ✅ | Set the length and the dot of the next note entered by click, Enter or MIDI (UI state); a field left out stays. The score and the selection never change, even with notes selected. `addNote` and `addRest` take their own arguments instead. Refuses an unknown `duration`, and a `dotted` that is not a boolean, with `INVALID_DURATION`. |
+| `setEntry` | `setEntry({ duration?, dotted?, accidental? })` | ✅ | Set the length and the dot of the next note entered by click, Enter or MIDI, and the accidental of the next clicked one (UI state); a field left out stays. The score and the selection never change, even with notes selected. `addNote` and `addRest` take their own arguments instead. `accidental` is `'sharp'`, `'flat'`, `'natural'` or `null` (the key signature decides). It stays until it is set again or a note is selected: a selected note sets it to its own sharp or flat, or to `null`, and again at each change of the score, so call `setEntry` after `deselectAll()`. A ghost already shown takes it; one that the arrow keys make or move later, and a MIDI key, have a pitch of their own. Refuses an unknown `duration`, and a `dotted` that is not a boolean, with `INVALID_DURATION`, and an unknown `accidental` with `INVALID_PITCH`. |
 
 ### Note values
 
@@ -473,7 +473,7 @@ api.clearStatus();
 | Scenario | Behavior |
 | :--- | :--- |
 | Invalid `measureNum` | Clamped to valid range. |
-| Invalid `pitch` format | `ok: false`, `code: 'INVALID_PITCH'`. |
+| Invalid `pitch` format, or an unknown `accidental` in `setEntry` | `ok: false`, `code: 'INVALID_PITCH'`. |
 | Unknown note value in `addNote` / `addRest` / `setEntry` / `setDuration` / `updateEvent` | `ok: false`, `code: 'INVALID_DURATION'`; nothing changes. |
 | `updateEvent` props that would leave an event the editor cannot hold | `ok: false`, `code: 'INVALID_EVENT'`; nothing changes. |
 | Malformed score in `loadScore` | `ok: false`, `code: 'INVALID_SCORE'`, the reason in `message` and `details.error`; nothing changes. |
