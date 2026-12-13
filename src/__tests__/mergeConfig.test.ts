@@ -3,7 +3,7 @@
  */
 
 import { mergeRiffConfig } from '@/utils/mergeConfig';
-import { DEFAULT_RIFF_CONFIG } from '@/types';
+import { DEFAULT_RIFF_CONFIG, type InteractionConfig } from '@/types';
 
 describe('mergeConfig', () => {
   describe('mergeRiffConfig', () => {
@@ -48,6 +48,21 @@ describe('mergeConfig', () => {
       expect(result.interaction.isEnabled).toBe(false);
       expect(result.interaction.enableKeyboard).toBe(true); // Preserved from default
       expect(result.interaction.enablePlayback).toBe(true); // Preserved from default
+    });
+
+    it('accepts typed interaction settings that leave out the switches with a default', () => {
+      // The annotation is part of the test: a host's typed settings must keep compiling.
+      const interaction: InteractionConfig = {
+        isEnabled: true,
+        enableKeyboard: true,
+        enablePlayback: false,
+      };
+
+      expect(mergeRiffConfig({ interaction }).interaction).toMatchObject({
+        enablePlayback: false,
+        enableAudio: true,
+        enableMidi: true,
+      });
     });
 
     it('merges nested score properties', () => {

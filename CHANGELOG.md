@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The toolbar adds a measure after the selected one and removes the selected one; without a selection both still act at the end of the score.
 - 6/4 in the time signature menu. The chord symbols of a 6/4 score saved by an older version now migrate to the right bar.
 - The common-time and cut-time signs: `score.timeSymbol` writes 4/4 as C and 2/2 as cut C. They are chosen in the time signature menu or with `setTimeSignature(sig, { symbol: true })`, accepted in `config.score`, and kept by MusicXML and ABC import and export.
+- `interaction.enableMidi`, changeable at run time: with `false` an editor never asks the browser for MIDI access.
+- `interaction.enableAudio`, changeable at run time: with `false` one view makes no sound (clicks, entry, arrow keys, MIDI input, playback) and Tone.js is never loaded, for hosts that play the music themselves.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.
 - Headless written-pitch/key queries and the `score-annotations` extension capability.

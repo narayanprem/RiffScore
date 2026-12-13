@@ -6,6 +6,8 @@ import { deriveAccidental } from '@/services/MusicService';
 
 export type Accidental = 'sharp' | 'flat' | 'natural' | null;
 
+const NO_DEVICE = { connected: false, deviceName: null, error: null };
+
 export const useMIDI = (
   addChordCallback: (
     measureIndex: number,
@@ -18,13 +20,14 @@ export const useMIDI = (
   activeAccidental: Accidental,
   scoreRef: React.MutableRefObject<Score>,
   enabled = true,
-  ownsInput?: () => boolean
+  ownsInput?: () => boolean,
+  enableAudio = true
 ) => {
   const [midiStatus, setMidiStatus] = useState<{
     connected: boolean;
     deviceName: string | null;
     error: string | null;
-  }>({ connected: false, deviceName: null, error: null });
+  }>(NO_DEVICE);
 
   const ownsInputRef = useRef(ownsInput);
   useEffect(() => {
@@ -40,6 +43,7 @@ export const useMIDI = (
   const isDottedRef = useRef(isDotted);
   const activeAccidentalRef = useRef(activeAccidental);
   const addChordRef = useRef(addChordCallback);
+  const enableAudioRef = useRef(enableAudio);
 
   useEffect(() => {
     activeDurationRef.current = activeDuration;
@@ -53,6 +57,9 @@ export const useMIDI = (
   useEffect(() => {
     addChordRef.current = addChordCallback;
   }, [addChordCallback]);
+  useEffect(() => {
+    enableAudioRef.current = enableAudio;
+  }, [enableAudio]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -65,7 +72,7 @@ export const useMIDI = (
         return;
       }
       if (inputs.length === 0) {
-        setMidiStatus({ connected: false, deviceName: null, error: null });
+        setMidiStatus(NO_DEVICE);
         return;
       }
       const device = inputs[0];
@@ -82,7 +89,7 @@ export const useMIDI = (
 
         // Play tones
         // const keySignature = ... (unused)
-        notes.forEach((n) => playNote(n.pitch));
+        if (enableAudioRef.current) notes.forEach((n) => playNote(n.pitch));
 
         // Add chord
         if (addChordRef.current && scoreRef.current) {
@@ -125,6 +132,7 @@ export const useMIDI = (
       if (midiChordTimer.current) clearTimeout(midiChordTimer.current);
       midiChordBuffer.current = [];
       if (midiCleanupRef.current) midiCleanupRef.current();
+      setMidiStatus(NO_DEVICE);
     };
     // scoreRef is intentionally omitted - it's stable and only used in callbacks
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -657,7 +657,8 @@ export interface MusicEditorAPI {
    * Plays the melody together with the score's chord track (same transport as
    * the UI's Play button), so accompaniment is included automatically. Honors the
    * configured chord playback (`config.chord.playback` — what {@link MusicEditorAPI.getChordPlayback}
-   * reports), so `enabled: false` or a custom velocity is respected.
+   * reports), so `enabled: false` or a custom velocity is respected. Refused with
+   * `AUDIO_DISABLED` while `interaction.enableAudio` is false.
    * @param startMeasure - Optional measure index to start from
    * @param startQuant - Optional quant position within measure
    * @status implemented

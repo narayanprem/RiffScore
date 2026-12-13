@@ -11,6 +11,7 @@ import {
 import { createTimeline } from '@/services/TimelineService';
 import { getPlaybackOffset } from '@/services/MeasureTiming';
 import { DEFAULT_CHORD_PLAYBACK } from '@/types';
+import { refuse } from '@/refusals';
 
 /**
  * Playback method names provided by this factory
@@ -95,6 +96,11 @@ export const createPlaybackMethods = (
     },
     async play(startMeasure, startQuant) {
       if (!validPosition('play', startMeasure, startQuant)) return this;
+      const { enableAudio } = ctx.interaction?.getSnapshot() ?? ctx.config.interaction;
+      if (enableAudio === false) {
+        setResult({ method: 'play', ...refuse('AUDIO_DISABLED') });
+        return this;
+      }
       try {
         if (ctx.playback) {
           const position = ctx.playback.getPosition?.() ?? ctx.playback.playbackPosition;

@@ -1,7 +1,9 @@
 import {
+  playNote,
   scheduleScorePlayback,
   scheduleTonePlayback,
   stopTonePlayback,
+  withoutNotes,
 } from '@/engines/toneEngine';
 import { createTimeline } from '@/services/TimelineService';
 import { parseABC } from '@/importers/abcImporter';
@@ -138,4 +140,19 @@ it('schedules a score whose repeats write out more events than a call takes argu
   const events = Array.from({ length: 200_000 }, (_, time) => ({ ...event, time, duration: 1 }));
   await scheduleTonePlayback(events, 120);
   expect(mockOnce.mock.calls[0][1]).toBeCloseTo(200_000.1);
+});
+
+it('withoutNotes silences the notes of one action, nested or failing, and no others', async () => {
+  expect(withoutNotes(() => 'result')).toBe('result');
+  withoutNotes(() => {
+    withoutNotes(() => void playNote('C4'));
+    void playNote('D4');
+  });
+  expect(() =>
+    withoutNotes(() => {
+      throw new Error('refused');
+    })
+  ).toThrow('refused');
+  await playNote('E4');
+  expect(mockAttack.mock.calls).toEqual([['E4', '8n']]);
 });

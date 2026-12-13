@@ -6,6 +6,7 @@ import { preparePrint, restoreFromPrint } from '@/services/PrintService';
 
 // Contexts
 import { ScoreProvider, useScoreContext } from '@context/ScoreContext';
+import { ScoreAudioProvider } from '@context/ScoreInteractionContext';
 import { useTheme } from '@context/ThemeContext';
 
 // Hooks
@@ -86,6 +87,10 @@ interface ScoreEditorContentProps {
   interactive?: boolean;
   enableKeyboard?: boolean;
   enablePlayback?: boolean;
+  /** When false, this view makes no sound and has no playback. */
+  enableAudio?: boolean;
+  /** When false, this view never asks the browser for MIDI access. */
+  enableMidi?: boolean;
 }
 
 // ------------------------------------------------------------------
@@ -117,8 +122,13 @@ const ScoreEditorBody = ({
   chordEditable = true,
   interactive = true,
   enableKeyboard = true,
-  enablePlayback = true,
+  enablePlayback: playbackSwitch = true,
+  enableAudio = true,
+  enableMidi = true,
 }: ScoreEditorContentProps) => {
+  // Without audio there is no playback either.
+  const enablePlayback = playbackSwitch && enableAudio;
+
   // --- Context & Theme ---
   const { theme } = useTheme();
   const scoreLogic = useScoreContext();
@@ -194,14 +204,22 @@ const ScoreEditorBody = ({
     setPreviewNote,
   ]);
 
+  // Audio switched off at run time: stop the music, and a start that is still loading.
+  useEffect(() => {
+    if (enableAudio) return;
+    stopPlayback();
+    exitPlaybackMode();
+  }, [enableAudio, stopPlayback, exitPlaybackMode]);
+
   const { midiStatus } = useMIDI(
     addChordToMeasure,
     activeDuration,
     isDotted,
     activeAccidental,
     scoreRef,
-    interactive,
-    () => !!scoreContainerRef.current?.contains(document.activeElement)
+    interactive && enableMidi,
+    () => !!scoreContainerRef.current?.contains(document.activeElement),
+    enableAudio
   );
   const chordTrackHook = useChordTrack({
     scoreRef,
@@ -523,6 +541,7 @@ const ScoreEditorBody = ({
               annotations={annotations}
               resolveViewport={resolveViewport}
               interactive={interactive}
+              enableAudio={enableAudio}
               scale={scale}
               view={view}
               bounds={viewportOptions?.bounds}
@@ -644,12 +663,15 @@ const ScoreEditorBody = ({
 // Direct/internal consumers receive the same transport ownership as RiffScore.
 const ScoreEditorContent = (props: ScoreEditorContentProps): React.ReactElement => {
   const playback = useEditorPlayback();
-  return playback ? (
-    <ScoreEditorBody {...props} />
-  ) : (
-    <PlaybackProvider chordPlayback={props.chordPlayback}>
+  const editor = (
+    <ScoreAudioProvider enabled={props.enableAudio !== false}>
       <ScoreEditorBody {...props} />
-    </PlaybackProvider>
+    </ScoreAudioProvider>
+  );
+  return playback ? (
+    editor
+  ) : (
+    <PlaybackProvider chordPlayback={props.chordPlayback}>{editor}</PlaybackProvider>
   );
 };
 

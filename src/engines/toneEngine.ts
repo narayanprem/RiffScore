@@ -145,6 +145,7 @@ let currentPart: PartLike | null = null;
 let chordPart: PartLike | null = null;
 let playbackGeneration = 0;
 let onPlaybackCancelled: (() => void) | null = null;
+let silentActions = 0;
 let state: ToneEngineState = {
   instrumentState: 'not-loaded',
   selectedInstrument: 'bright',
@@ -623,10 +624,30 @@ export const setTempo = (bpm: number): void => {
 };
 
 /**
+ * Runs an action without the notes it plays: until it returns, `playNote` does nothing and
+ * loads nothing. One engine serves every editor on the page, so a silent view says so around
+ * its own actions instead of switching the engine off for the others.
+ *
+ * @param action - A synchronous action; it may contain further silent actions
+ * @returns Whatever the action returns
+ * @tested src/__tests__/AudioScheduling.test.ts
+ */
+export const withoutNotes = <T>(action: () => T): T => {
+  silentActions++;
+  try {
+    return action();
+  } finally {
+    silentActions--;
+  }
+};
+
+/**
  * Plays a single note (for preview/click feedback).
  * Initializes Tone.js if not already loaded.
  */
 export const playNote = async (pitch: string, duration: string = '8n'): Promise<void> => {
+  if (silentActions > 0) return;
+
   // Wait for initialization if not ready
   if (
     state.instrumentState === 'not-loaded' ||

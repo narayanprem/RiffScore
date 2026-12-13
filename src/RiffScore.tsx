@@ -159,6 +159,8 @@ const RiffScoreInner: React.FC<RiffScoreProps> = ({
                 interactive={config.interaction.isEnabled}
                 enableKeyboard={config.interaction.enableKeyboard}
                 enablePlayback={config.interaction.enablePlayback}
+                enableAudio={config.interaction.enableAudio}
+                enableMidi={config.interaction.enableMidi}
               />
             </ScoreInteractionProvider>
           </RiffScoreAPIBridge>
