@@ -16,7 +16,6 @@ import {
   getMeasureQuantCapacity,
   getValidChordQuants,
   isValidChordPosition,
-  findOrphanedChords,
 } from '@/services/chord/ChordQuants';
 import { getNoteDuration } from '@/utils/core';
 import { NOTE_TYPES } from '@/constants';
@@ -166,18 +165,5 @@ describe('ChordQuants — where a chord may stand', () => {
     expect(isValidChordPosition(halves, 0, 64)).toBe(false);
     expect(isValidChordPosition(halves, 1, 0)).toBe(false);
     expect(isValidChordPosition(singleStaffScore([measureOf([])], '4/4'), 0, 0)).toBe(false);
-  });
-
-  it('only a chord with nothing under it is an orphan', () => {
-    const score: Score = {
-      ...halves,
-      chordTrack: [
-        { id: 'start', measure: 0, quant: 0, symbol: 'C' },
-        { id: 'inside', measure: 0, quant: 16, symbol: 'G7' },
-        { id: 'lost', measure: 0, quant: 48, symbol: 'Am' },
-      ],
-    };
-    const shorter = singleStaffScore([measureOf([event('e0', 'half')])], '4/4');
-    expect(findOrphanedChords(score, shorter)).toEqual(['lost']);
   });
 });

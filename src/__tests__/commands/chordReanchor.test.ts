@@ -113,8 +113,8 @@ describe('DeleteMeasureCommand re-anchors chords', () => {
   });
 });
 
-describe('SetTimeSignatureCommand drops chords orphaned by the reflow', () => {
-  it('keeps chords on a still-valid anchor and drops the rest (undo restores all)', () => {
+describe('SetTimeSignatureCommand re-anchors chords', () => {
+  it('a chord goes into the new bar with its note (undo restores it)', () => {
     // One 4/4 bar of four quarters; chords on beat 1 (quant 0) and beat 4 (quant 48).
     const s = createDefaultScore();
     s.timeSignature = '4/4';
@@ -138,11 +138,9 @@ describe('SetTimeSignatureCommand drops chords orphaned by the reflow', () => {
 
     const cmd = new SetTimeSignatureCommand('2/4');
     const after = cmd.execute(s);
-    // Reflow → two 2/4 bars of two quarters; bar 0's anchors are {0,16}, so beat1 (0) survives
-    // and beat4 (48) is orphaned and dropped.
-    expect(after.chordTrack!.map((c) => c.id)).toEqual(['beat1']);
-    // Lossless undo restores both chords.
-    expect(cmd.undo(after).chordTrack!.map((c) => c.id)).toEqual(['beat1', 'beat4']);
+    // Reflow → two 2/4 bars of two quarters; beat 4 is now the second beat of the second bar.
+    expect(after.chordTrack).toEqual([chord('beat1', 0, 0), chord('beat4', 1, 16)]);
+    expect(cmd.undo(after).chordTrack).toEqual(s.chordTrack);
   });
 });
 
@@ -184,6 +182,51 @@ const placesAfter = (score: Score, command: Command): string => {
   expect(placesOf(command.execute(undone))).toBe(placesOf(after));
   return placesOf(after);
 };
+
+describe('chords follow their notes into the bars of a new meter', () => {
+  const inThree = () => [
+    [ev('G4:q'), ev('A4:q'), ev('B4:q')],
+    [ev('C5:h'), ev('B4:q')],
+    [ev('A4:h.')],
+  ];
+
+  it('3/4 to 4/4, also over a note the new bar line cuts in two', () => {
+    const score = melody(inThree(), 'G@0 D@32 C@1:0 G@1:32 D@2:0');
+    expect(placesAfter(score, new SetTimeSignatureCommand('4/4'))).toBe(
+      'G@0 D@32 C@48 G@1:16 D@1:32'
+    );
+  });
+
+  it('after a pickup, which keeps its length', () => {
+    const score = melody([[ev('D4:q')], ...inThree()], 'G@0 C@1:0 D@2:0 G@2:32');
+    score.staves.forEach((staff) => (staff.measures[0].isPickup = true));
+    expect(placesAfter(score, new SetTimeSignatureCommand('4/4'))).toBe('G@0 C@1:0 D@1:48 G@2:16');
+  });
+
+  it('past a triplet that does not fit and goes to the next bar whole', () => {
+    const bars = [[ev('G4:h'), ...tuplet([3, 2], ['A4:8', 'B4:8', 'C5:8'])], [ev('D5:h.')]];
+    const score = melody(bars, 'G@0 D@37.333 C@1:0');
+    expect(placesAfter(score, new SetTimeSignatureCommand('5/8'))).toBe('G@0 D@1:5.333 C@1:16');
+  });
+
+  it('by the lower staff where only it has music', () => {
+    const score = melody([[], []], 'C@0 F@1:16', [
+      [ev('C3:h.')],
+      [ev('F3:q'), ev('G3:q'), ev('C3:q')],
+    ]);
+    expect(placesAfter(score, new SetTimeSignatureCommand('2/4'))).toBe('C@0 F@2:0');
+  });
+
+  it('but not over a bar without music: the new bars leave it out', () => {
+    const score = melody([[ev('G4:h.')], [], [ev('A4:h.')]], 'G@0 C@1:0 D@2:0');
+    expect(placesAfter(score, new SetTimeSignatureCommand('4/4'))).toBe('G@0 D@48');
+  });
+
+  it('and stays where it is when the meter is taken away, as the bar lines do', () => {
+    const score = melody(inThree(), 'G@0 C@1:0 D@2:0');
+    expect(placesAfter(score, new SetTimeSignatureCommand('none'))).toBe('G@0 C@1:0 D@2:0');
+  });
+});
 
 describe('chords follow their notes through a delete', () => {
   it('moves the chords of the later notes with them', () => {

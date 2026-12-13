@@ -172,6 +172,9 @@ note that survives keeps the harmony that sounded over it:
 - While another staff has notes in the measure, the chords stay on their beats: those notes have
   not moved.
 
+A new time signature moves the bar lines, not the music: each chord keeps its place in the stream of
+events and gets the measure and quant that place has now (`moveChordsWithBarlines`).
+
 ### Input Formats
 
 The `ChordParser` accepts multiple input formats and normalizes them to letter notation:

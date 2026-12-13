@@ -116,42 +116,6 @@ export const isValidChordPosition = (score: Score, measure: number, quant: numbe
 };
 
 // ============================================================================
-// ORPHAN DETECTION
-// ============================================================================
-
-/**
- * Find chords that would be orphaned after a score change.
- * Returns chord IDs that no longer have a valid anchor.
- *
- * @param currentScore - Score before the change
- * @param updatedScore - Score after the change
- * @returns Array of orphaned chord IDs
- */
-export const findOrphanedChords = (currentScore: Score, updatedScore: Score): string[] => {
-  if (!currentScore.chordTrack?.length) return [];
-
-  return currentScore.chordTrack
-    .filter((chord) => !isValidChordPosition(updatedScore, chord.measure, chord.quant))
-    .map((chord) => chord.id);
-};
-
-/**
- * Remove orphaned chords from a score.
- *
- * @param score - Score to clean
- * @param orphanedIds - IDs of chords to remove
- * @returns Score with orphaned chords removed
- */
-export const removeOrphanedChords = (score: Score, orphanedIds: string[]): Score => {
-  if (!orphanedIds.length || !score.chordTrack) return score;
-
-  return {
-    ...score,
-    chordTrack: score.chordTrack.filter((chord) => !orphanedIds.includes(chord.id)),
-  };
-};
-
-// ============================================================================
 // STRUCTURAL RE-ANCHORING (#242)
 // ============================================================================
 
@@ -181,7 +145,49 @@ export const shiftChordsForDeletedMeasure = (
   if (!chordTrack?.length) return chordTrack;
   return chordTrack
     .filter((chord) => chord.measure !== deletedIndex)
-    .map((chord) => (chord.measure > deletedIndex ? { ...chord, measure: chord.measure - 1 } : chord));
+    .map((chord) =>
+      chord.measure > deletedIndex ? { ...chord, measure: chord.measure - 1 } : chord
+    );
+};
+
+/** Where each measure of a staff starts in its music, in quants; the end of the last one closes. */
+const getMusicStarts = (measures: Measure[]): number[] =>
+  measures.reduce(
+    (starts, measure, index) => [
+      ...starts,
+      quantizeChordAnchor(starts[index] + getMeasureSpan(measure)),
+    ],
+    [0]
+  );
+
+/**
+ * Move the chords with the music after it is re-barred. New bar lines change neither the order nor
+ * the length of the events, so a chord that stood so many quants into the music of a staff stands
+ * there still. One over a measure with no music at its position goes: re-barring closes such gaps.
+ *
+ * @param before - Score before the change; its chord track is the one that is moved
+ * @param after - Score with the same events in new measures
+ * @returns `after` with the chord track of `before`, moved
+ *
+ * @tested src/__tests__/commands/chordReanchor.test.ts
+ */
+export const moveChordsWithBarlines = (before: Score, after: Score): Score => {
+  if (!before.chordTrack?.length) return after;
+
+  const startsBefore = before.staves.map((staff) => getMusicStarts(staff.measures));
+  const startsAfter = after.staves.map((staff) => getMusicStarts(staff.measures));
+
+  const chordTrack = before.chordTrack.flatMap((chord) => {
+    const staffIndex = startsBefore.findIndex(
+      (starts) => starts[chord.measure] + chord.quant < starts[chord.measure + 1]
+    );
+    if (staffIndex === -1) return [];
+    const stood = quantizeChordAnchor(startsBefore[staffIndex][chord.measure] + chord.quant);
+    const starts = startsAfter[staffIndex];
+    const measure = starts.findIndex((start, index) => start <= stood && stood < starts[index + 1]);
+    return [{ ...chord, measure, quant: quantizeChordAnchor(stood - starts[measure]) }];
+  });
+  return { ...after, chordTrack };
 };
 
 // ============================================================================

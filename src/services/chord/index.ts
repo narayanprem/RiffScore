@@ -66,9 +66,4 @@ export { getChordVoicing } from './ChordVoicing';
 export { getAccessibleChordName } from './ChordAccessibility';
 
 // Quants
-export {
-  getValidChordQuants,
-  isValidChordPosition,
-  findOrphanedChords,
-  removeOrphanedChords,
-} from './ChordQuants';
+export { getValidChordQuants, isValidChordPosition } from './ChordQuants';
