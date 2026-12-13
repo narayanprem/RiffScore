@@ -1,7 +1,19 @@
 import React, { useMemo } from 'react';
 import { ScoreContext, useScoreContext, type ScoreContextType } from './ScoreContext';
 import type { InteractionPolicy } from '@/types';
+import { withoutNotes } from '@/engines/toneEngine';
 import { allowsInteraction, allowsPreview } from '@/utils/interactionPolicy';
+
+type Action = (...args: never[]) => unknown;
+
+/** Wrap every action of a group; its plain values pass through. */
+const wrapGroup = <T extends object>(group: T, wrap: (action: Action) => Action): T =>
+  Object.fromEntries(
+    Object.entries(group).map(([key, member]) => [
+      key,
+      typeof member === 'function' ? wrap(member as Action) : member,
+    ])
+  ) as T;
 
 /** View-local UI facade. The API bridge sits outside this boundary, so loading a
  * score or running a host-controlled animation never inherits UI restrictions. */
@@ -39,13 +51,7 @@ export function ScoreInteractionProvider({
       };
     // All editing domains use the same entity policy, including nested/batch commands
     // and undo/redo. No command-name allowlist or duplicated keyboard/mouse rules.
-    const guardGroup = <T extends object>(group: T): T =>
-      Object.fromEntries(
-        Object.entries(group).map(([key, member]) => [
-          key,
-          typeof member === 'function' ? guard(member as (...args: never[]) => unknown) : member,
-        ])
-      ) as T;
+    const guardGroup = <T extends object>(group: T): T => wrapGroup(group, guard);
     const preview = allowsPreview(source.state.score, source.state.previewNote, permissions)
       ? source.state.previewNote
       : null;
@@ -88,5 +94,39 @@ export function ScoreInteractionProvider({
       handleClefChange: guard(source.handleClefChange),
     };
   }, [source, allowEventInsertion, allowDurationChanges, allowEventDeletion]);
+  return <ScoreContext.Provider value={value}>{children}</ScoreContext.Provider>;
+}
+
+/** The same action, without the notes it plays. */
+const silence =
+  (action: Action): Action =>
+  (...args) =>
+    withoutNotes(() => action(...args));
+
+/**
+ * Keeps the actions of a view without audio silent. In a RiffScoreSession the score logic runs
+ * above the views and cannot tell whose action plays a note, so the view marks its own calls.
+ *
+ * @param enabled - False silences the actions; true passes the score context on as it is
+ * @tested src/__tests__/RiffScore.enableAudio.test.tsx
+ */
+export function ScoreAudioProvider({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const source = useScoreContext();
+  const value = useMemo((): ScoreContextType => {
+    if (enabled) return source;
+    // The groups whose actions play notes: entry, accidentals, selection and arrow keys.
+    return {
+      ...source,
+      entry: wrapGroup(source.entry, silence),
+      modifiers: wrapGroup(source.modifiers, silence),
+      navigation: wrapGroup(source.navigation, silence),
+    };
+  }, [source, enabled]);
   return <ScoreContext.Provider value={value}>{children}</ScoreContext.Provider>;
 }

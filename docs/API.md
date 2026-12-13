@@ -263,7 +263,7 @@ Musical problems in a well-formed score are a different matter. An over-full bar
 | `rewind` | `rewind(measureNum?)` | ✅ | Jump playback position. |
 | `setInstrument` | `setInstrument(instrumentId)` | ✅ | `'bright'`, `'mellow'`, `'organ'`, `'piano'`. |
 
-API playback, toolbar controls and `renderControls` use one per-view transport and instrument. `play()` resumes; `play(measure)` starts at quant zero in that measure. Indices are zero-based and quants use 64 per whole note. Negative/nonfinite positions fail softly with `INVALID_PLAYBACK_POSITION`. Call playback from a user gesture to unlock browser audio.
+API playback, toolbar controls and `renderControls` use one per-view transport and instrument. `play()` resumes; `play(measure)` starts at quant zero in that measure. Indices are zero-based and quants use 64 per whole note. Negative/nonfinite positions fail softly with `INVALID_PLAYBACK_POSITION`, and `play()` with `AUDIO_DISABLED` while `interaction.enableAudio` is `false`. Call playback from a user gesture to unlock browser audio.
 
 `api.on('playback', listener)` emits `PlaybackState` updates; its returned function unsubscribes. Positions can be `null` when no cursor is active, and `duration` is seconds until the next onset. These are musical onset/transport updates, not a continuous audio-clock stream. A seek pauses and updates synchronous queries immediately; React subscriptions publish after rendering.
 
@@ -478,6 +478,7 @@ api.clearStatus();
 | Malformed score in `loadScore` | `ok: false`, `code: 'INVALID_SCORE'`, the reason in `message` and `details.error`; nothing changes. |
 | Malformed score in `import(…)`, in any format | `ok: false`, `code: 'IMPORT_FAILED'`; nothing changes. |
 | Chord symbol an ABC / MusicXML export cannot write | `ok: true`, `status: 'warning'`, `code: 'EXPORT_WARNINGS'`; `details.warnings` names each one. |
+| `play` while `interaction.enableAudio` is `false` | `ok: false`, `code: 'AUDIO_DISABLED'`; Tone.js is not loaded. |
 | `export` unknown format | `ok: false`, `code: 'NOT_IMPLEMENTED'`; returns `''`. |
 
 ---
@@ -534,7 +535,7 @@ const unsub = api.on('score', (newScore) => {
 - `setInteractionConfig(partial)` merges validated boolean overrides and returns the API for chaining.
 - `resetInteractionConfig()` clears overrides and restores the latest configuration props.
 
-The settings are `isEnabled`, `enableKeyboard`, `enablePlayback`, `allowEventInsertion`, `allowDurationChanges`, and `allowEventDeletion`. Invalid keys/values produce structured feedback. Overrides are instance-local, apply synchronously to API reads, and update the mounted UI without resetting score/history. They constrain user interaction, not host API mutations. See [Configuration](./CONFIGURATION.md#editing-permissions).
+The settings are `isEnabled`, `enableKeyboard`, `enablePlayback`, `enableAudio`, `allowEventInsertion`, `allowDurationChanges`, and `allowEventDeletion`. Invalid keys/values produce structured feedback. Overrides are instance-local, apply synchronously to API reads, and update the mounted UI without resetting score/history. They constrain user interaction, not host API mutations; `enableAudio: false` also refuses `play()`. See [Configuration](./CONFIGURATION.md#editing-permissions).
 
 Horizontal navigation now carries the current staff, clef, meter and entry duration into ghost creation. `export()` reads the authoritative engine immediately, including mutations earlier in the same API chain.
 

@@ -46,6 +46,7 @@ interface RiffScoreConfig {
     isEnabled: boolean;      // Master switch for all interactions
     enableKeyboard: boolean; // Keyboard shortcuts
     enablePlayback: boolean; // Playback controls
+    enableAudio?: boolean;   // All sound: note feedback and playback
     allowEventInsertion?: boolean;
     allowDurationChanges?: boolean;
     allowEventDeletion?: boolean;
@@ -89,6 +90,7 @@ interface RiffScoreConfig {
 | `interaction.isEnabled` | `true` |
 | `interaction.enableKeyboard` | `true` |
 | `interaction.enablePlayback` | `true` |
+| `interaction.enableAudio` | `true` |
 | `score.title` | `'Untitled'` |
 | `score.bpm` | `120` |
 | `score.timeSignature` | `'4/4'` |
@@ -267,6 +269,16 @@ Disable all interactions for static score display:
 ```tsx
 <RiffScore config={{
   interaction: { enablePlayback: false }
+}} />
+```
+
+### Disable All Sound
+
+For a host that plays the music itself. Clicks, entry, arrow keys and MIDI input stay silent, playback is disabled as above, `api.play()` is refused with `AUDIO_DISABLED`, and Tone.js is never loaded. Use `playbackCursor` to show the host's own position. Like all interaction settings this applies to one view, also within a `RiffScoreSession`.
+
+```tsx
+<RiffScore config={{
+  interaction: { enableAudio: false }
 }} />
 ```
 
@@ -524,7 +536,7 @@ Explicit `ui.viewport.bounds` takes precedence over callback bounds. Invalid bou
 
 `renderOverlay` receives the same geometry in scroll view; `geometry` is `null` in page view. Overlays must reserve space through the viewport and use `resolveAnchor` for source note identities. `ClefGlyph` and `MusicGlyph` are exported for decorations that use core glyph metrics and the active adapter. The stable styling hook `[data-riffscore-part="note"]` marks real note groups; it excludes entry previews.
 
-`ui.showScore: false` hides notation and disables its editor keyboard listener while keeping the API, history and custom controls mounted. It defaults to true. `renderControls` also exposes `playbackState` and `playbackEnabled`. A synchronous `controls.seek(measure, quant); controls.play()` starts at the new position. Seeking pauses playback. Disabling playback does not remove the host's explicit API authority.
+`ui.showScore: false` hides notation and disables its editor keyboard listener while keeping the API, history and custom controls mounted. It defaults to true. `renderControls` also exposes `playbackState` and `playbackEnabled`. A synchronous `controls.seek(measure, quant); controls.play()` starts at the new position. Seeking pauses playback. Disabling playback does not remove the host's explicit API authority; disabling audio also refuses `api.play()`.
 
 `riffscore/extensions` is a headless entry point containing contract version 1, capability names and `assertExtensionCompatibility`. This is an explicit compatibility check, not a registry, loader, license manager or global service container. React integrations use ordinary imports, props and providers.
 

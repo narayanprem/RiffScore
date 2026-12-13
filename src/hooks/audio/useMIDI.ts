@@ -18,7 +18,8 @@ export const useMIDI = (
   activeAccidental: Accidental,
   scoreRef: React.MutableRefObject<Score>,
   enabled = true,
-  ownsInput?: () => boolean
+  ownsInput?: () => boolean,
+  enableAudio = true
 ) => {
   const [midiStatus, setMidiStatus] = useState<{
     connected: boolean;
@@ -40,6 +41,7 @@ export const useMIDI = (
   const isDottedRef = useRef(isDotted);
   const activeAccidentalRef = useRef(activeAccidental);
   const addChordRef = useRef(addChordCallback);
+  const enableAudioRef = useRef(enableAudio);
 
   useEffect(() => {
     activeDurationRef.current = activeDuration;
@@ -53,6 +55,9 @@ export const useMIDI = (
   useEffect(() => {
     addChordRef.current = addChordCallback;
   }, [addChordCallback]);
+  useEffect(() => {
+    enableAudioRef.current = enableAudio;
+  }, [enableAudio]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -82,7 +87,7 @@ export const useMIDI = (
 
         // Play tones
         // const keySignature = ... (unused)
-        notes.forEach((n) => playNote(n.pitch));
+        if (enableAudioRef.current) notes.forEach((n) => playNote(n.pitch));
 
         // Add chord
         if (addChordRef.current && scoreRef.current) {

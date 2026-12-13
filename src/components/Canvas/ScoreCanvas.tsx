@@ -72,6 +72,8 @@ interface ScoreCanvasProps {
   renderOverlay?: RenderScoreOverlay;
   annotations?: ScoreAnnotations;
   interactive?: boolean;
+  /** Whether clicking a chord symbol plays it. */
+  enableAudio?: boolean;
   scale: number;
   view?: ScoreViewConfig;
   bounds?: ScoreBounds;
@@ -123,6 +125,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   annotations,
   resolveViewport,
   interactive = true,
+  enableAudio = true,
   scale: requestedScale,
   engraving,
   view,
@@ -1298,7 +1301,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                       onChordSelect={(chordId) => {
                         selectionEngine.selectChord(chordId);
                         const chord = chordTrackHook.chords.find((c) => c.id === chordId);
-                        if (chord) {
+                        if (chord && enableAudio) {
                           const voicing = getChordVoicing(chord.symbol);
                           voicing.forEach((note) => playNote(note, '8n'));
                         }
@@ -1664,7 +1667,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
               onChordSelect={(chordId) => {
                 selectionEngine.selectChord(chordId);
                 const chord = chordTrackHook.chords.find((c) => c.id === chordId);
-                if (chord) {
+                if (chord && enableAudio) {
                   const voicing = getChordVoicing(chord.symbol);
                   voicing.forEach((note) => playNote(note, '8n'));
                 }

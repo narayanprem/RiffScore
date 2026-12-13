@@ -91,6 +91,7 @@ export type RefusalCode =
   | 'IMPORT_FAILED'
   | 'IMPORT_WARNINGS'
   | 'PLAYBACK_ERROR'
+  | 'AUDIO_DISABLED'
   | 'INVALID_INSTRUMENT'
   | 'NOT_IMPLEMENTED';
 
@@ -241,6 +242,7 @@ export const REFUSALS: Record<RefusalCode, RefusalSpec> = {
     message: (ctx) =>
       typeof ctx?.error === 'string' ? `Playback failed: ${ctx.error}` : 'Playback failed',
   },
+  AUDIO_DISABLED: { severity: 'error', message: s('Audio is disabled for this editor') },
   INVALID_INSTRUMENT: { severity: 'error', message: s('Invalid instrument') },
   NOT_IMPLEMENTED: { severity: 'warning', message: s('Not implemented yet') },
 };

@@ -1,7 +1,9 @@
 import {
+  playNote,
   scheduleScorePlayback,
   scheduleTonePlayback,
   stopTonePlayback,
+  withoutNotes,
 } from '@/engines/toneEngine';
 import { createTimeline } from '@/services/TimelineService';
 import { parseABC } from '@/importers/abcImporter';
@@ -130,4 +132,19 @@ it('cancels a combined start while chord scheduling is pending', async () => {
   expect(mockTransportStart).not.toHaveBeenCalled();
   expect(mockPart).toHaveBeenCalledTimes(1);
   expect(mockDispose).toHaveBeenCalledTimes(1);
+});
+
+it('withoutNotes silences the notes of one action, nested or failing, and no others', async () => {
+  expect(withoutNotes(() => 'result')).toBe('result');
+  withoutNotes(() => {
+    withoutNotes(() => void playNote('C4'));
+    void playNote('D4');
+  });
+  expect(() =>
+    withoutNotes(() => {
+      throw new Error('refused');
+    })
+  ).toThrow('refused');
+  await playNote('E4');
+  expect(mockAttack.mock.calls).toEqual([['E4', '8n']]);
 });
