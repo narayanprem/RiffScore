@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ABC and MusicXML export keep chord symbols that sit on a beat only a lower staff starts; they were dropped whenever the top staff held a longer note. MusicXML import now anchors symbols the same way instead of moving them to the top staff's notes. A symbol that still cannot be written (nothing starts on its beat, a later symbol shares its beat, MusicXML cannot name it, or it holds a double quote, which used to break the ABC line) is reported with `EXPORT_WARNINGS`.
 - ABC export writes rests for a pickup or unmetered bar that one voice leaves empty, so the voice's later bars and chord symbols stay in their own bars. MusicXML export writes every bar of the longest staff instead of stopping at the top staff's last bar, a pickup the top staff leaves empty lasts as long as the other staves' instead of a whole bar, and a pickup only a lower staff marks is still written as one.
 - Export no longer fails on a score whose `metadata` has no title.
+- A short last note leaves room for the next one: once a bar was as wide as its music, no click between a sixteenth or shorter value and the barline entered anything, so a run of sixteenths could not be entered with the mouse, nor a new bar started after one. The barline itself no longer takes the click either.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

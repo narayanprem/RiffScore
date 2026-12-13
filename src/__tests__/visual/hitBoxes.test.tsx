@@ -12,6 +12,7 @@
  * - Page top: the first system on a later page starts at the content-area top plus its
  *   reserved headroom, which already keeps the chord band (and so the chord glyphs) inside the
  *   page; no separate page-top inset is needed.
+ * - Barlines: their strokes took the click that was meant for the end of the bar.
  * - Lasso across staves: a rectangle around a beamed bass group (beam to lowest notehead) must
  *   select only that staff; the note boxes reach less than a staff space from the notehead.
  */
@@ -201,6 +202,29 @@ describe('chord-track hit band clears the highest note', () => {
       }
     }
   );
+});
+
+describe('barlines', () => {
+  it('let a click through to the bar, where the place for the next note ends', () => {
+    const { canvas, unmount } = renderScore(buildScore({ measureCount: 2, viewMode: 'scroll' }));
+    try {
+      // Upright strokes at the end of a bar: one after the first, two at the end of the score.
+      const strokes = [0, 1].flatMap((m) => {
+        const bar = canvas.querySelector(`[data-testid="measure-hit-area-0-${m}"]`)!;
+        const end = Number(bar.getAttribute('width'));
+        return [...bar.parentElement!.querySelectorAll('line')].filter(
+          (line) =>
+            line.getAttribute('x1') === line.getAttribute('x2') &&
+            Number(line.getAttribute('x1')) >= end - 5
+        );
+      });
+      expect(strokes).toHaveLength(3);
+      for (const stroke of strokes)
+        expect(stroke.closest('[pointer-events="none"]')).not.toBeNull();
+    } finally {
+      unmount();
+    }
+  });
 });
 
 describe('page-top chord track', () => {
