@@ -79,6 +79,14 @@ describe('handleMutation', () => {
     expect(mockLogic.modifiers.accidental).toHaveBeenCalledWith('sharp');
   });
 
+  test.each(['-', '_', '=', '+', '0'])('should leave Cmd/Ctrl+%s to the browser zoom', (key) => {
+    for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+      expect(handleMutation({ ...mockEvent, key, ...modifier }, mockLogic)).toBe(false);
+    }
+    expect(mockLogic.modifiers.accidental).not.toHaveBeenCalled();
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
+  });
+
   test('should handle Transposition (ArrowUp)', () => {
     mockEvent.key = 'ArrowUp';
     const result = handleMutation(mockEvent, mockLogic);

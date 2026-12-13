@@ -166,9 +166,9 @@ The editor transitions between the following states:
 | `T` | Toggle Tie | Connects note to next |
 | `↑` / `↓` | Transpose (Step) | Diatonic step |
 | `Shift + ↑` / `↓` | Transpose (Octave) | Octave shift |
-| `-` / `_` | Flat (♭) | |
-| `=` / `+` | Sharp (♯) | |
-| `0` | Natural (♮) | |
+| `-` / `_` | Flat (♭) | Not with `Cmd`, which zooms the page |
+| `=` / `+` | Sharp (♯) | Not with `Cmd`, which zooms the page |
+| `0` | Natural (♮) | Not with `Cmd`, which zooms the page |
 
 ### 🧭 Navigation & Editing
 | Key | Action | Behavior |
@@ -202,6 +202,8 @@ The toolbar implements a **focus trap** to support keyboard-only navigation with
 2. **Tab Cycling**: Pressing `Tab` cycles forward through all focusable toolbar buttons. `Shift+Tab` cycles backward.
 3. **Escape to Exit**: Pressing `Esc` exits the toolbar and returns focus to the score canvas.
 4. **Focus Restoration**: If a note was previously selected, it remains selected. If no selection exists, the cursor moves to the end of the score.
+
+While the pointer rests over the score, its shortcuts work from the toolbar too, except `Space` and `Enter`, which press the focused button. A focused control outside the editor keeps all its keys.
 
 ### Dropdown Menus
 

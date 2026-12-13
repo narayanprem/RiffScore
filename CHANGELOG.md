@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A MusicXML or ABC file that names no tempo no longer comes back from export with an invented one. `score.bpm` is now optional and stays absent, and the toolbar and playback use 120 until `setBpm` sets a tempo.
 - Text that is not a chord no longer deletes the chord it was typed over: Enter and a click elsewhere keep the old chord, as Tab did.
 - Dragging a note to another pitch is one undo step. It used to leave one for every mouse move, also for moves that did not change the pitch.
+- Cmd/Ctrl with `+`, `-` and `0` zooms the page again instead of changing the accidental of the selected notes, and a focused button, link or other control keeps its keys while the pointer rests over a score.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

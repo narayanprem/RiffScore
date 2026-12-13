@@ -34,6 +34,7 @@ const HistoryControls: React.FC<HistoryControlsProps> = ({
         disabled={!canUndo}
         height={height}
         variant={variant}
+        preventFocus={true}
       />
       <ToolbarButton
         icon={<RotateCw size={14} />}
@@ -42,6 +43,7 @@ const HistoryControls: React.FC<HistoryControlsProps> = ({
         disabled={!canRedo}
         height={height}
         variant={variant}
+        preventFocus={true}
       />
     </div>
   );
