@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `chord.editable: false` draws the chord symbols without letting clicks or keys edit them in that view, for a host that owns the chord names; the API and `loadScore` still change them.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.
 - Headless written-pitch/key queries and the `score-annotations` extension capability.
@@ -34,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ABC and MusicXML export keep chord symbols that sit on a beat only a lower staff starts; they were dropped whenever the top staff held a longer note. MusicXML import now anchors symbols the same way instead of moving them to the top staff's notes. A symbol that still cannot be written (nothing starts on its beat, a later symbol shares its beat, MusicXML cannot name it, or it holds a double quote, which used to break the ABC line) is reported with `EXPORT_WARNINGS`.
 - ABC export writes rests for a pickup or unmetered bar that one voice leaves empty, so the voice's later bars and chord symbols stay in their own bars. MusicXML export writes every bar of the longest staff instead of stopping at the top staff's last bar, a pickup the top staff leaves empty lasts as long as the other staves' instead of a whole bar, and a pickup only a lower staff marks is still written as one.
 - Export no longer fails on a score whose `metadata` has no title.
+- A click on a chord symbol that chord recognition owns, or on the lower edge of any symbol in a large `chord.display.font`, no longer enters a high note in the bar below it.
+- Enter on a selected chord symbol always opens its input; after the pointer had come onto the score or left it, the key could enter the note at the entry cursor, or do nothing, instead.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

@@ -153,7 +153,9 @@ const RiffScoreInner: React.FC<RiffScoreProps> = ({
                 tuplet={config.ui.engraving?.tuplets}
                 chordDisplay={config.chord?.display}
                 chordPlayback={config.chord?.playback}
-                chordEditable={!config.chord?.recognition?.enabled}
+                chordEditable={
+                  config.chord?.editable !== false && !config.chord?.recognition?.enabled
+                }
                 showBackground={config.ui.showBackground}
                 interactive={config.interaction.isEnabled}
                 enableKeyboard={config.interaction.enableKeyboard}

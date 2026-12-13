@@ -270,6 +270,11 @@ export const useKeyboardShortcuts = (
         return;
       }
 
+      // 1.6. Enter on a selected chord is the chord track's (ScoreCanvas opens the input). Passed
+      // on, it would enter the note at the entry cursor.
+      if (showChordSymbols && e.key === 'Enter' && selection.chordTrackFocused && selection.chordId)
+        return;
+
       // 2. Navigation (includes Alt+Up/Down for staff switching)
       if (handleNavigation(e, moveSelection, switchStaff)) return;
 
