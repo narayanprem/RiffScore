@@ -18,7 +18,7 @@ import { calculateSystemLayout } from '@/engines/layout/system';
 import { calculateChordLayout } from '@/engines/layout';
 import { Note, ScoreEvent } from '@/engines/layout/types';
 import { CONFIG } from '@/config';
-import { NOTE_SPACING, WHOLE_REST_WIDTH } from '@/constants';
+import { LAYOUT, NOTE_SPACING, WHOLE_REST_WIDTH } from '@/constants';
 
 // --- TEST HELPERS ---
 
@@ -380,6 +380,80 @@ describe('measure.ts', () => {
 
         const lastZone = layout.hitZones[layout.hitZones.length - 1];
         expect(lastZone.type).toBe('APPEND');
+      });
+
+      // A sixteenth is narrower than its EVENT zone and the room an INSERT zone asked for, so the
+      // strip right of it belonged to no zone. In a bar as wide as its music that strip reached the
+      // barline.
+      test.each([
+        ['two sixteenths', ['sixteenth', 'sixteenth'], false],
+        ['a dotted eighth and a sixteenth', ['eighth', 'sixteenth'], false],
+        ['an unbeamed sixteenth', ['quarter', 'sixteenth'], false],
+        ['thirty-seconds', ['thirtysecond', 'thirtysecond'], false],
+        ['sixty-fourths', ['sixtyfourth', 'sixtyfourth'], false],
+        ['a sixteenth rest', ['eighth', 'sixteenth'], true],
+      ])('leaves a place for the next note after %s', (_name, durations, endsWithRest) => {
+        const events = durations.map((duration, i) =>
+          createEvent(`e${i}`, duration, [createNote(`n${i}`, 'G4')], {
+            dotted: durations[0] === 'eighth' && i === 0,
+            isRest: endsWithRest && i === 1,
+          })
+        );
+        const { hitZones, eventPositions } = calculateMeasureLayout(events);
+
+        const [event, place, append] = hitZones.slice(-3);
+        expect(event.endX).toBe(eventPositions.e1 + LAYOUT.HIT_AREA.WIDTH / 2);
+        expect(place).toMatchObject({ type: 'INSERT', index: 2, startX: event.endX });
+        expect(append).toMatchObject({ type: 'APPEND', startX: place.endX });
+        expect(place.endX - place.startX).toBeGreaterThan(4); // hittable, not a sliver
+      });
+
+      test('leaves that place right of a displaced second', () => {
+        const events = [
+          createEvent('e1', 'sixteenth', [createNote('n1', 'E4'), createNote('n2', 'F4')]),
+        ];
+        const { hitZones, eventPositions } = calculateMeasureLayout(events);
+
+        const place = hitZones.find((z) => z.type === 'INSERT' && z.index === 1)!;
+        expect(place.startX).toBe(
+          eventPositions.e1 + LAYOUT.SECOND_INTERVAL_SHIFT + LAYOUT.HIT_AREA.WIDTH / 2
+        );
+        expect(place.endX - place.startX).toBeGreaterThan(4);
+      });
+
+      test('gives an accidental, which is left of the notehead, no part in that place', () => {
+        const zonesOf = (...pitches: string[]) => {
+          const notes = pitches.map((pitch) => createNote(`n-${pitch}`, pitch));
+          const layout = calculateMeasureLayout([createEvent('e1', 'sixteenth', notes)]);
+          const [event, place] = layout.hitZones.slice(-3);
+          return {
+            reach: event.endX - layout.eventPositions.e1,
+            room: place.endX - place.startX,
+          };
+        };
+        expect(zonesOf('F#4')).toEqual(zonesOf('F4'));
+        // Together with a second it made the event wide enough to pass for one with room.
+        expect(zonesOf('D#4', 'E4').reach).toBe(zonesOf('D4', 'E4').reach);
+      });
+
+      test('leaves no gap behind that place when the positions are forced', () => {
+        // Lookahead padding for an accidental moves the running x, but not a forced position.
+        const events = ['C5', 'C#5', 'D#5', 'G5'].map((pitch, i) =>
+          createEvent(`e${i}`, 'sixteenth', [createNote(`n${i}`, pitch)])
+        );
+        const forced = calculateSystemLayout([{ events }]);
+        const { hitZones } = calculateMeasureLayout(events, undefined, 'treble', false, forced);
+        const [place, append] = hitZones.slice(-2);
+        expect(place.type).toBe('INSERT');
+        expect(append.startX).toBe(place.endX);
+      });
+
+      test('keeps the full EVENT zone where a longer last note leaves room anyway', () => {
+        const events = [createEvent('e1', 'eighth', [createNote('n1', 'G4')])];
+        const { hitZones, eventPositions } = calculateMeasureLayout(events);
+
+        const event = hitZones.find((z) => z.type === 'EVENT')!;
+        expect(event.endX).toBe(eventPositions.e1 + LAYOUT.HIT_ZONE_RADIUS);
       });
     });
   });

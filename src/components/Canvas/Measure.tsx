@@ -64,7 +64,7 @@ const MeasureBarLine: React.FC<MeasureBarLineProps> = ({ x, baseY, isLast, theme
 
   if (isLast) {
     return (
-      <g>
+      <g pointerEvents="none">
         {/* Thin line */}
         <line
           x1={x - 5}
@@ -81,7 +81,15 @@ const MeasureBarLine: React.FC<MeasureBarLineProps> = ({ x, baseY, isLast, theme
   }
 
   return (
-    <line x1={x} y1={baseY} x2={x} y2={baseY + height} stroke={theme.score.line} strokeWidth={1} />
+    <line
+      x1={x}
+      y1={baseY}
+      x2={x}
+      y2={baseY + height}
+      stroke={theme.score.line}
+      strokeWidth={1}
+      pointerEvents="none"
+    />
   );
 };
 

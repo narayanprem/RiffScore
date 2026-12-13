@@ -126,14 +126,16 @@ const addHitZone = (zones: HitZone[], newZone: HitZone): void => {
 /**
  * Creates hit zones for an event at a given position.
  * Generates both an EVENT zone (for clicking on the note) and optionally
- * an INSERT zone (for adding notes after this event).
+ * an INSERT zone (for adding notes after this event). The last event always gets
+ * one: where its width leaves no room, its EVENT zone ends with the notehead's hit area.
  *
  * @param noteheadX - X position of the notehead
  * @param eventIndex - Index of this event in the measure's event array
  * @param eventId - Unique identifier for the event
  * @param minOffset - Leftmost offset from notehead (negative for down-stem seconds)
  * @param maxOffset - Rightmost offset from notehead (positive for up-stem seconds)
- * @param totalWidth - Total visual width consumed by this event
+ * @param width - Visual width this event consumes, from the notehead on
+ * @param isLast - Whether only the barline follows
  * @returns Array of HitZone objects for this event
  */
 const createEventHitZones = (
@@ -142,13 +144,16 @@ const createEventHitZones = (
   eventId: string,
   minOffset: number,
   maxOffset: number,
-  totalWidth: number
+  width: number,
+  isLast: boolean
 ): HitZone[] => {
   const zones: HitZone[] = [];
 
   // Zone 1: Event hit area
   const adjustedStartX = Math.max(0, noteheadX - HIT_RADIUS + minOffset);
-  const adjustedEndX = noteheadX + HIT_RADIUS + maxOffset;
+  const hasInsertRoom = width > HIT_RADIUS + maxOffset + HIT_RADIUS;
+  const endRadius = isLast && !hasInsertRoom ? LAYOUT.HIT_AREA.WIDTH / 2 : HIT_RADIUS;
+  const adjustedEndX = noteheadX + endRadius + maxOffset;
 
   zones.push({
     startX: adjustedStartX,
@@ -159,10 +164,10 @@ const createEventHitZones = (
   });
 
   // Zone 2: Insert hit area (space after note)
-  if (totalWidth > adjustedEndX - noteheadX + HIT_RADIUS) {
+  if (hasInsertRoom || isLast) {
     zones.push({
       startX: adjustedEndX,
-      endX: noteheadX + totalWidth,
+      endX: noteheadX + width,
       index: eventIndex + 1,
       type: 'INSERT',
     });
@@ -356,7 +361,9 @@ const processRegularEvent = (
     event.id,
     metrics.minOffset,
     metrics.maxOffset,
-    metrics.totalWidth
+    // Up to the barline, only what is right of the notehead is room for another note.
+    ctx.nextEvent ? metrics.totalWidth : metrics.totalWidth - metrics.accidentalSpace,
+    !ctx.nextEvent
   );
 
   return {
@@ -599,10 +606,11 @@ export const calculateMeasureLayout = (
     }
   });
 
-  // 4. Final Append Zone
-  addHitZone(hitZones, {
-    startX: currentX,
-    endX: currentX + LAYOUT.APPEND_ZONE_WIDTH,
+  // 4. Final Append Zone, from the last zone on: with forced positions currentX is elsewhere
+  const appendX = hitZones[hitZones.length - 1].endX;
+  hitZones.push({
+    startX: appendX,
+    endX: appendX + LAYOUT.APPEND_ZONE_WIDTH,
     index: events.length,
     type: 'APPEND',
   });

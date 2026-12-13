@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A note without room in the last bar opens a new one only at the end of the score, and only if a bar can hold it. A note clicked in between two notes went into a new bar although its ghost was crossed out, and one longer than a whole bar (a whole note in 3/4) left an empty bar behind; its ghost under the mouse is now crossed out too.
 - A click on a chord symbol that chord recognition owns, or on the lower edge of any symbol in a large `chord.display.font`, no longer enters a high note in the bar below it.
 - Enter on a selected chord symbol always opens its input; after the pointer had come onto the score or left it, the key could enter the note at the entry cursor, or do nothing, instead.
+- A short last note leaves room for the next one: once a bar was as wide as its music, no click between a sixteenth or shorter value and the barline entered anything, so a run of sixteenths could not be entered with the mouse, nor a new bar started after one. The barline itself no longer takes the click either.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18
