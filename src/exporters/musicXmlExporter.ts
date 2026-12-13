@@ -251,9 +251,12 @@ const parseChordForMusicXML = (symbol: string): MusicXmlHarmony | null => {
   const parsed = parseChord(symbol);
   const { root, suffix, bass } = parsed.ok ? splitChordSymbol(parsed.symbol) : written;
   const bassNote = Note.get(bass);
+  // The spelling of the score is kept, unless the slash in it was not one before a bass: "C7(13/9)"
+  const isWhole = !written.bass || !Note.get(written.bass).empty;
   const harmony = {
     root: toPitchClass(root),
-    text: suffix,
+    text:
+      isWhole && normalizeChordSuffix(written.suffix) === suffix ? written.suffix.trim() : suffix,
     bass: bassNote.empty ? undefined : toPitchClass(bassNote.name),
   };
 
@@ -281,7 +284,8 @@ const generateHarmonyElement = (chord: ChordSymbol, offset: number): string => {
   // The text a file gave the kind wins over the symbol's own. Degrees that the text already names
   // are not printed beside it.
   const text = chord.kindText ?? parsed.text;
-  const namesDegrees = text === parsed.text || normalizeChordSuffix(text) === parsed.text;
+  const toCanonical = (name: string): string => normalizeChordSuffix(name) ?? name;
+  const namesDegrees = toCanonical(text) === toCanonical(parsed.text);
 
   let xml = `
     <harmony>
