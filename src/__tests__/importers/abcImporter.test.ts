@@ -102,6 +102,19 @@ describe('ABC importer — header', () => {
       expect(ok(`X:1\nM:${m}\nK:C\nC|`).timeSignature).toBe(expected);
     });
 
+    it.each([
+      ['C', true],
+      ['C|', true],
+      ['4/4', undefined],
+      ['2/2', undefined],
+    ])('M:%s → timeSymbol %s', (m, expected) => {
+      expect(ok(`X:1\nM:${m}\nK:C\nC|`).timeSymbol).toBe(expected);
+    });
+
+    it('takes the sign with the last M: of the header, as the meter', () => {
+      expect(ok('X:1\nM:C\nM:4/4\nK:C\nC|').timeSymbol).toBeUndefined();
+    });
+
     it('defaults to 4/4 without M:, and for an unsupported meter with a warning', () => {
       expect(ok('X:1\nK:C\nC|').timeSignature).toBe('4/4');
       const r = parseABC('X:1\nM:invalid\nK:C\nC|');

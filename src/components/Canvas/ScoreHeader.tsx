@@ -1,6 +1,11 @@
 import { MusicGlyph } from '@/components/Assets/MusicGlyph';
 import React from 'react';
-import { KEY_SIGNATURES, KEY_SIGNATURE_OFFSETS, KeySignatureOffsets } from '@/constants';
+import {
+  KEY_SIGNATURES,
+  KEY_SIGNATURE_OFFSETS,
+  KeySignatureOffsets,
+  getTimeSymbol,
+} from '@/constants';
 import { CONFIG } from '@/config';
 import { useTheme } from '@/context/ThemeContext';
 import { calculateSystemPreamble } from '@/engines/layout';
@@ -11,6 +16,7 @@ interface ScoreHeaderProps {
   clef: string;
   keySignature: string;
   timeSignature: string;
+  timeSymbol?: boolean; // Draw the meter as its sign (C, cut C) where it has one
   baseY?: number; // Y position for this staff
   /** Whether to show the time signature. Default: true. Set to false on non-first systems. */
   showTimeSignature?: boolean;
@@ -23,6 +29,7 @@ const ScoreHeader: React.FC<ScoreHeaderProps> = ({
   clef,
   keySignature,
   timeSignature,
+  timeSymbol,
   baseY = CONFIG.baseY,
   showTimeSignature = true,
   onClefClick,
@@ -43,6 +50,7 @@ const ScoreHeader: React.FC<ScoreHeaderProps> = ({
     [...part]
       .map((d) => TIME_SIG_DIGITS[d as unknown as keyof typeof TIME_SIG_DIGITS] ?? '')
       .join('');
+  const sign = getTimeSymbol({ timeSignature, timeSymbol });
 
   return (
     <g className="ScoreHeader">
@@ -113,24 +121,38 @@ const ScoreHeader: React.FC<ScoreHeaderProps> = ({
       {showTimeSignature && timeSignature !== 'none' && (
         <g onClick={onTimeSigClick} style={{ cursor: 'pointer', userSelect: 'none' }}>
           <rect x={timeSigStartX} y={baseY} width={timeSigWidth} height="48" fill="transparent" />
-          <MusicGlyph
-            x={timeSigStartX + 15}
-            y={baseY + CONFIG.lineHeight}
-            fontSize={getFontSize(CONFIG.lineHeight)}
-            textAnchor="middle"
-            fill={theme.text}
-          >
-            {timeSigGlyphs(timeSignature.split('/')[0])}
-          </MusicGlyph>
-          <MusicGlyph
-            x={timeSigStartX + 15}
-            y={baseY + CONFIG.lineHeight * 3}
-            fontSize={getFontSize(CONFIG.lineHeight)}
-            textAnchor="middle"
-            fill={theme.text}
-          >
-            {timeSigGlyphs(timeSignature.split('/')[1])}
-          </MusicGlyph>
+          {sign ? (
+            <MusicGlyph
+              x={timeSigStartX + 15}
+              y={baseY + CONFIG.lineHeight * 2}
+              fontSize={getFontSize(CONFIG.lineHeight)}
+              textAnchor="middle"
+              fill={theme.text}
+            >
+              {sign.glyph}
+            </MusicGlyph>
+          ) : (
+            <>
+              <MusicGlyph
+                x={timeSigStartX + 15}
+                y={baseY + CONFIG.lineHeight}
+                fontSize={getFontSize(CONFIG.lineHeight)}
+                textAnchor="middle"
+                fill={theme.text}
+              >
+                {timeSigGlyphs(timeSignature.split('/')[0])}
+              </MusicGlyph>
+              <MusicGlyph
+                x={timeSigStartX + 15}
+                y={baseY + CONFIG.lineHeight * 3}
+                fontSize={getFontSize(CONFIG.lineHeight)}
+                textAnchor="middle"
+                fill={theme.text}
+              >
+                {timeSigGlyphs(timeSignature.split('/')[1])}
+              </MusicGlyph>
+            </>
+          )}
         </g>
       )}
     </g>

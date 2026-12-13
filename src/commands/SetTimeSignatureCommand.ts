@@ -1,6 +1,6 @@
 import { Command } from './types';
 import { Score, Staff, ChordSymbol, Measure } from '@/types';
-import { getMeasureCapacity } from '@/constants';
+import { TIME_SYMBOLS, getMeasureCapacity } from '@/constants';
 import { rebarMeasures, reflowScore, repairTies, tupletsFitTimeSignature } from '@/utils/core';
 import { measureId } from '@/utils/id';
 import { isBarUnderFull } from '@/services/MeasureTiming';
@@ -21,20 +21,33 @@ const padMeasures = (measures: Measure[], length: number): Measure[] => [
 export class SetTimeSignatureCommand implements Command {
   type = 'SET_TIME_SIGNATURE';
   private previousTimeSignature: string | null = null;
+  private previousTimeSymbol: boolean | undefined = undefined;
   private previousStaves: Staff[] | null = null;
   private previousChordTrack: ChordSymbol[] | undefined = undefined;
   private previousRepeats: RepeatStructure = {};
 
-  constructor(private newSignature: string) {}
+  /**
+   * @param newSignature - The meter, such as '3/4'
+   * @param asSymbol - Write it as its sign (C, cut C); a meter that has none stays in numbers
+   */
+  constructor(
+    private newSignature: string,
+    private asSymbol = false
+  ) {}
 
   execute(score: Score): Score {
     this.previousTimeSignature = score.timeSignature;
+    this.previousTimeSymbol = score.timeSymbol;
     this.previousStaves = score.staves;
     this.previousChordTrack = score.chordTrack;
     this.previousRepeats = score;
 
+    // The sign goes with the meter it was chosen for: a meter set without it drops it.
+    const timeSymbol = (this.asSymbol && this.newSignature in TIME_SYMBOLS) || undefined;
+
     if (this.newSignature === score.timeSignature) {
-      return score;
+      // The same meter written the other way: the bars stay as they are.
+      return timeSymbol === score.timeSymbol ? score : { ...score, timeSymbol };
     }
 
     // A tuplet group is atomic (reflow never splits it); a group whose footprint exceeds a whole bar
@@ -84,7 +97,7 @@ export class SetTimeSignatureCommand implements Command {
     });
 
     const reflowed = withRepeatStructure(
-      { ...score, timeSignature: this.newSignature, staves: newStaves },
+      { ...score, timeSignature: this.newSignature, timeSymbol, staves: newStaves },
       moveToSections(score, bounds, newBounds)
     );
 
@@ -104,6 +117,7 @@ export class SetTimeSignatureCommand implements Command {
       {
         ...score,
         timeSignature: this.previousTimeSignature,
+        timeSymbol: this.previousTimeSymbol,
         staves: this.previousStaves,
         chordTrack: this.previousChordTrack,
       },

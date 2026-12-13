@@ -65,6 +65,7 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     measureCount,
     title,
     timeSignature,
+    timeSymbol,
     keySignature,
     bpm,
     chordTrack,
@@ -106,6 +107,7 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     const given = Object.entries({
       title,
       timeSignature,
+      timeSymbol,
       keySignature,
       bpm,
       chordTrack,
@@ -161,6 +163,7 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     measureCount,
     title,
     timeSignature,
+    timeSymbol,
     keySignature,
     bpm,
     chordTrack,

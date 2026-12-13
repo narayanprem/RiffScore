@@ -1,4 +1,10 @@
-import { NOTE_TYPES, KEY_SIGNATURES, REPEAT_TIMES, getMeasureCapacity } from '@/constants';
+import {
+  NOTE_TYPES,
+  KEY_SIGNATURES,
+  REPEAT_TIMES,
+  getMeasureCapacity,
+  getTimeSymbol,
+} from '@/constants';
 import { getBarLengths, type BarLength } from '@/services/MeasureTiming';
 import {
   findEndingAt,
@@ -638,6 +644,7 @@ export const generateMusicXML = (score: Score): string => {
   const staves = score.staves || [getActiveStaff(score)];
   const timeSig = score.timeSignature || '4/4';
   const measureCapacity = getMeasureCapacity(timeSig);
+  const timeSymbol = getTimeSymbol(score);
 
   // Per-score <divisions>: derived from tuplet content so every duration is an
   // exact integer number of divisions (no floor/truncation of tuplet rhythm).
@@ -740,7 +747,7 @@ export const generateMusicXML = (score: Score): string => {
         <fifths>${fifths}</fifths>
         <mode>${keySigData?.mode ?? 'major'}</mode>
       </key>
-      <time>
+      <time${timeSymbol ? ` symbol="${timeSymbol.musicXml}"` : ''}>
         ${
           timeSig === 'none'
             ? '<senza-misura/>'

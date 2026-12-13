@@ -54,6 +54,7 @@ interface RiffScoreConfig {
     title: string;           // Score title
     bpm: number;             // Beats per minute
     timeSignature: string;   // e.g., '4/4', '3/4', '6/8', or 'none'
+    timeSymbol?: boolean;    // Write the meter as its sign: C for '4/4', cut C for '2/2'
     keySignature: string;    // e.g., 'C', 'G', 'Bb'
     staff?: StaffTemplate;   // 'grand' | 'treble' | 'bass' | 'alto' | 'tenor'
     measureCount?: number;   // Number of measures to generate
@@ -296,6 +297,15 @@ Supported: `4/4`, `3/4`, `2/4`, `6/8`, `6/4`
 ```tsx
 <RiffScore config={{
   score: { timeSignature: '3/4' }
+}} />
+```
+
+`timeSymbol: true` writes `4/4` as C and `2/2` as cut C. Other meters have no sign and stay in
+numbers.
+
+```tsx
+<RiffScore config={{
+  score: { timeSignature: '2/2', timeSymbol: true }
 }} />
 ```
 

@@ -34,6 +34,7 @@ export const sound = (): Score =>
   ({
     title: 'Sound',
     timeSignature: '4/4',
+    timeSymbol: true,
     keySignature: 'G',
     bpm: 96,
     metadata: { title: 'Sound', composer: 'Anon' },

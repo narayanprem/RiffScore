@@ -15,6 +15,7 @@ Score {
   schemaVersion?: number      // Persisted schema version; stamped by migrateScore (current SCHEMA_VERSION = 2)
   title: string
   timeSignature: string       // "4/4", "3/4", "6/8"
+  timeSymbol?: boolean        // Write the meter as its sign: C for "4/4", cut C for "2/2"
   keySignature: string        // "C", "G", "F#", "Bb"
   bpm: number
   staves: Staff[]
@@ -30,6 +31,12 @@ Score {
 > older scores on load (e.g. key-signature canonicalization and `note.accidental`
 > reconciliation) and stamps the current version. Scores without `schemaVersion` are
 > treated as legacy (pre-versioning) and migrated.
+
+### Time Symbol
+
+`timeSymbol: true` draws and exports the meter as a sign instead of in numbers. `timeSignature`
+still says `"4/4"` or `"2/2"`, so whatever reads the meter (capacity, beaming, playback) needs to
+know nothing about the sign. A meter that has no sign is written in numbers, with or without it.
 
 ---
 

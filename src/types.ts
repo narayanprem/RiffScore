@@ -508,6 +508,11 @@ export interface Score {
   title: string;
   /** Meter such as '4/4', or 'none' for measures with no duration limit. */
   timeSignature: string; // Shared across staves (e.g., '4/4', '3/4')
+  /**
+   * Write the meter as its sign instead of in numbers: C for '4/4', cut C for '2/2'. The meter
+   * itself stays in `timeSignature`; one that has no sign is written in numbers all the same.
+   */
+  timeSymbol?: boolean;
   keySignature: string; // Shared across staves (e.g., 'C', 'G')
   bpm: number;
   staves: Staff[];
@@ -1111,6 +1116,8 @@ export interface RiffScoreConfig {
     bpm: number;
     /** Meter such as '4/4', or 'none' for measures with no duration limit. */
     timeSignature: string;
+    /** Write the meter as its sign: C for '4/4', cut C for '2/2'. */
+    timeSymbol?: boolean;
     keySignature: string;
 
     // Generator Mode Options

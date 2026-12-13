@@ -68,6 +68,7 @@ const project = (s: Score) => ({
   title: s.title,
   metadata: resolveScoreMetadata(s),
   timeSignature: s.timeSignature,
+  timeSymbol: s.timeSymbol,
   keySignature: s.keySignature,
   bpm: s.bpm,
   barLengths: getMeasureTiming(s, true).spans,
@@ -277,6 +278,14 @@ const fixtures: Record<string, Score> = {
     { clef: 'alto', measures: [[ev('C4:q'), ev('D4:q')], [ev('E4:h')]] },
     { clef: 'tenor', measures: [[ev('A3:h')], [ev('G3:q'), ev('F3:q')]] }
   ),
+  'C with a pickup bar': {
+    ...score({}, { clef: 'treble', measures: [{ pickup: [ev('G4:q')] }, [ev('C5:w')]] }),
+    timeSymbol: true,
+  },
+  'cut C': {
+    ...score({ timeSignature: '2/2' }, { clef: 'treble', measures: [[ev('C4:h'), ev('D4:h')]] }),
+    timeSymbol: true,
+  },
   'metadata round trip': (() => {
     const s = score({ title: 'Meta' }, { clef: 'treble', measures: [[ev('C4:w')]] });
     s.metadata = {

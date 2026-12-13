@@ -1,19 +1,29 @@
 import React from 'react';
-import { TIME_SIGNATURES } from '@/constants';
+import { TIME_SIGNATURES, TIME_SYMBOLS, type TimeSymbol } from '@/constants';
+import { getFontSize } from '@/constants/SMuFL';
 import { useTheme } from '@/context/ThemeContext';
+import { MusicGlyph } from '../../Assets/MusicGlyph';
 import DropdownOverlay from './DropdownOverlay';
 
 import './styles/TimeSignatureOverlay.css';
 
 interface TimeSignatureOverlayProps {
   current: string;
-  onSelect: (timeSig: string) => void;
+  currentIsSymbol: boolean; // The current meter is written as its sign
+  onSelect: (timeSig: string, asSymbol: boolean) => void;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLElement>;
 }
 
+/** The meters in numbers, then the signs (C, cut C). */
+const OPTIONS: { sig: string; symbol?: TimeSymbol }[] = [
+  ...Object.keys(TIME_SIGNATURES).map((sig) => ({ sig })),
+  ...Object.entries(TIME_SYMBOLS).map(([sig, symbol]) => ({ sig, symbol })),
+];
+
 const TimeSignatureOverlay: React.FC<TimeSignatureOverlayProps> = ({
   current,
+  currentIsSymbol,
   onSelect,
   onClose,
   triggerRef,
@@ -23,26 +33,29 @@ const TimeSignatureOverlay: React.FC<TimeSignatureOverlayProps> = ({
   return (
     <DropdownOverlay onClose={onClose} triggerRef={triggerRef} width={200}>
       <div className="riff-TimeSignatureOverlay__grid">
-        {Object.keys(TIME_SIGNATURES).map((sig) => {
+        {OPTIONS.map(({ sig, symbol }) => {
           const [top, bottom] = sig.split('/');
+          const label = symbol ? `${symbol.label} (${sig})` : sig;
+          const isCurrent = current === sig && currentIsSymbol === (symbol !== undefined);
           return (
             <button
-              key={sig}
-              onClick={() => onSelect(sig)}
+              key={label}
+              onClick={() => onSelect(sig, symbol !== undefined)}
               className="riff-TimeSignatureOverlay__option"
               style={{
-                backgroundColor: current === sig ? theme.buttonHoverBackground : 'transparent',
-                borderColor: current === sig ? theme.accent : 'transparent',
+                backgroundColor: isCurrent ? theme.buttonHoverBackground : 'transparent',
+                borderColor: isCurrent ? theme.accent : 'transparent',
                 color: theme.text,
               }}
               onMouseEnter={(e) => {
-                if (current !== sig) {
+                if (!isCurrent) {
                   e.currentTarget.style.backgroundColor = theme.buttonHoverBackground;
                 }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  current === sig ? theme.buttonHoverBackground : 'transparent';
+                e.currentTarget.style.backgroundColor = isCurrent
+                  ? theme.buttonHoverBackground
+                  : 'transparent';
               }}
             >
               <div className="riff-TimeSignatureOverlay__preview">
@@ -61,31 +74,45 @@ const TimeSignatureOverlay: React.FC<TimeSignatureOverlayProps> = ({
                     />
                   ))}
 
-                  <text
-                    x="20"
-                    y="28"
-                    fontSize="24"
-                    fontWeight="bold"
-                    fontFamily="serif"
-                    textAnchor="middle"
-                    fill={theme.text}
-                  >
-                    {top}
-                  </text>
-                  <text
-                    x="20"
-                    y="48"
-                    fontSize="24"
-                    fontWeight="bold"
-                    fontFamily="serif"
-                    textAnchor="middle"
-                    fill={theme.text}
-                  >
-                    {bottom}
-                  </text>
+                  {symbol ? (
+                    <MusicGlyph
+                      x="20"
+                      y="30"
+                      fontSize={getFontSize(10)}
+                      textAnchor="middle"
+                      fill={theme.text}
+                    >
+                      {symbol.glyph}
+                    </MusicGlyph>
+                  ) : (
+                    <>
+                      <text
+                        x="20"
+                        y="28"
+                        fontSize="24"
+                        fontWeight="bold"
+                        fontFamily="serif"
+                        textAnchor="middle"
+                        fill={theme.text}
+                      >
+                        {top}
+                      </text>
+                      <text
+                        x="20"
+                        y="48"
+                        fontSize="24"
+                        fontWeight="bold"
+                        fontFamily="serif"
+                        textAnchor="middle"
+                        fill={theme.text}
+                      >
+                        {bottom}
+                      </text>
+                    </>
+                  )}
                 </svg>
               </div>
-              <span className="riff-TimeSignatureOverlay__label">{sig}</span>
+              <span className="riff-TimeSignatureOverlay__label">{label}</span>
             </button>
           );
         })}

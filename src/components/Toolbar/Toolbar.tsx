@@ -338,6 +338,7 @@ const Toolbar = forwardRef<ToolbarHandle, ToolbarProps>(
             keySignature={score.keySignature || activeStaff.keySignature}
             onKeySignatureChange={handleKeySignatureChange}
             timeSignature={score.timeSignature}
+            timeSymbol={score.timeSymbol}
             onTimeSignatureChange={handleTimeSignatureChange}
             variant="ghost"
           />

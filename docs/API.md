@@ -171,7 +171,7 @@ A value entered where it does not fit the bar is split at the barline and tied, 
 | `deleteMeasure` | `deleteMeasure(measureIndex?)` | ✅ | Delete measure (default: selected). |
 | `deleteSelected` | `deleteSelected()` | ✅ | Smart delete. |
 | `setKeySignature` | `setKeySignature(key)` | ✅ | Change key signature. |
-| `setTimeSignature` | `setTimeSignature(sig)` | ✅ | Change time signature. |
+| `setTimeSignature` | `setTimeSignature(sig, options?)` | ✅ | Change time signature. `{ symbol: true }` writes it as its sign: C for `'4/4'`, cut C for `'2/2'` (other meters have none and stay in numbers). Without it the meter is written in numbers, so any other call drops the sign. |
 | `setMeasurePickup` | `setMeasurePickup(isPickup)` | ✅ | Toggle pickup measure. |
 | `setRepeatSign` | `setRepeatSign(type, measureIndex?, times?)` | ✅ | Put a `'start'` (`\|:`) or `'end'` (`:\|`) repeat sign on a measure, or change the play count of the one there. See [Repeats and endings](#repeats-and-endings). |
 | `removeRepeatSign` | `removeRepeatSign(type, measureIndex?)` | ✅ | Take a repeat sign off a measure. |
@@ -255,7 +255,7 @@ Other staves, the chord track and the measure count are never touched. If chord 
 - `staves`, `measures`, `events` or `notes` that are not arrays, or an entry in one that is not an object;
 - an event whose `duration` is not a canonical [note value](#note-values), an event with no notes that is not a rest, or a half-described `tuplet`;
 - a note whose `pitch` is neither `null` nor a string;
-- a `title`, `keySignature`, `clef` or metadata field that is not a string, or a `bpm` that is not a number;
+- a `title`, `keySignature`, `clef` or metadata field that is not a string, a `bpm` that is not a number, or a `timeSymbol` that is not a boolean;
 - a `timeSignature` with no `/` in it (other than `"none"` or an empty string), or one longer than sixty-four whole notes to the bar;
 - a `layout` that names a page size or margin preset that does not exist, or a `staffSize` that is not a number above zero (fields a layout leaves out stay as the editor has them, or come from the defaults when the editor starts from the score);
 - a `chordTrack` entry without a numeric position, or without a `measure` in a score stamped with the current `schemaVersion`;

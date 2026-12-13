@@ -59,6 +59,7 @@ export interface StaffProps {
   clef: string;
   keySignature: string;
   timeSignature: string;
+  timeSymbol?: boolean; // Draw the meter as its sign (C, cut C) where it has one
   measures: MeasureData[];
   repeats?: RepeatStructure; // Repeat signs and endings of the score
 
@@ -114,6 +115,7 @@ const Staff: React.FC<StaffProps> = ({
   clef,
   keySignature,
   timeSignature,
+  timeSymbol,
   measures,
   repeats = {},
   baseY = CONFIG.baseY,
@@ -445,6 +447,7 @@ const Staff: React.FC<StaffProps> = ({
             clef={clef}
             keySignature={keySignature}
             timeSignature={timeSignature}
+            timeSymbol={timeSymbol}
             baseY={CONFIG.baseY} // Use normalized baseY
             showTimeSignature={systemIndex === 0}
             onClefClick={(e) => {

@@ -1055,6 +1055,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                   clef={staff.clef || (staffIndex === 0 ? 'treble' : 'bass')}
                   keySignature={keySignature}
                   timeSignature={timeSignature}
+                  timeSymbol={score.timeSymbol}
                   measures={systemMeasures}
                   repeats={score}
                   measureIndices={systemIndices}
@@ -1667,6 +1668,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                   clef={staff.clef || (staffIndex === 0 ? 'treble' : 'bass')}
                   keySignature={keySignature}
                   timeSignature={timeSignature}
+                  timeSymbol={score.timeSymbol}
                   measures={
                     measureIndices
                       ? measureIndices.map((index) => staff.measures[index]).filter(Boolean)

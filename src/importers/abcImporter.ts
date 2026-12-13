@@ -30,7 +30,7 @@
  */
 
 import { Key } from 'tonal';
-import { KEY_SIGNATURES, REPEAT_TIMES, getMeasureCapacity } from '@/constants';
+import { KEY_SIGNATURES, REPEAT_TIMES, TIME_SYMBOLS, getMeasureCapacity } from '@/constants';
 import type { ChordSymbol, ClefType, Measure, Note, Score, ScoreEvent, Staff } from '@/types';
 import { chordId, eventId, measureId, noteId, staffId, tupletId } from '@/utils/id';
 import { getNoteDuration } from '@/utils/core';
@@ -782,6 +782,8 @@ class TuneBuilder {
   private copyright: string | null = null;
 
   private meter: string | null = null;
+  /** The meter is written as its sign (`M:C`, `M:C|`). */
+  private timeSymbol = false;
   private headerUnit: Frac | null = null;
   private unit: Frac = frac(1, 8);
   private bpm: number | null = null;
@@ -819,8 +821,10 @@ class TuneBuilder {
         break;
       case 'M': {
         const ts = parseMeter(value);
-        if (ts) this.meter = ts;
-        else
+        if (ts) {
+          this.meter = ts;
+          this.timeSymbol = value === TIME_SYMBOLS[ts]?.abc;
+        } else
           this.warnings.add(
             `meter:${value}`,
             `Unsupported meter "M:${value}" was imported as 4/4`,
@@ -1359,6 +1363,7 @@ class TuneBuilder {
       {
         title,
         timeSignature,
+        ...(this.timeSymbol ? { timeSymbol: true } : {}),
         keySignature,
         bpm: this.bpm ?? 120,
         staves,

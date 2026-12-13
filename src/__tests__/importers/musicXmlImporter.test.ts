@@ -381,6 +381,21 @@ describe('MusicXML importer — attributes', () => {
     ).toBe(expected);
   });
 
+  it.each([
+    ['common', 4, 4, true],
+    ['cut', 2, 2, true],
+    // A sign that does not say the meter it stands on, and the other ways of drawing numbers.
+    ['cut', 4, 4, undefined],
+    ['common', 3, 4, undefined],
+    ['single-number', 3, 4, undefined],
+    ['normal', 4, 4, undefined],
+  ])('symbol="%s" on %i/%i → timeSymbol %s', (symbol, beats, type, expected) => {
+    const time = `<time symbol="${symbol}"><beats>${beats}</beats><beat-type>${type}</beat-type></time>`;
+    const score = ok(doc(measure(1, ATTRIBUTES('', undefined, time) + note('C4', 'whole'))));
+    expect(score.timeSignature).toBe(`${beats}/${type}`);
+    expect(score.timeSymbol).toBe(expected);
+  });
+
   it('supports senza misura and defaults to 4/4 for absent or unreadable meters', () => {
     expect(
       ok(

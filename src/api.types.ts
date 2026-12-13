@@ -417,9 +417,12 @@ export interface MusicEditorAPI {
   setKeySignature(key: string): this;
   /**
    * Change the time signature.
+   *
+   * `symbol: true` writes the meter as its sign: C for `'4/4'`, cut C for `'2/2'` (other meters
+   * have none and stay in numbers). Without it the meter is written in numbers.
    * @status implemented
    */
-  setTimeSignature(sig: string): this;
+  setTimeSignature(sig: string, options?: { symbol?: boolean }): this;
   /**
    * Mark/unmark a measure as pickup.
    * @status implemented
