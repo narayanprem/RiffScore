@@ -1042,6 +1042,16 @@ export interface EngravingConfig {
   showBarlines?: boolean;
 }
 
+/** What a screen reader says of the canvas, for a host with its own language, keys or controls. */
+export interface ScreenReaderConfig {
+  /** Name of the canvas. Defaults to the title with "score editor", or "score" when read-only. */
+  label?: string;
+  /** Instructions read after the name, only while the score is interactive. '' leaves them out. */
+  instructions?: string;
+  /** Read the selected note or rest and each change to it, only while interactive. Defaults to true. */
+  announceSelection?: boolean;
+}
+
 /** Rendering window and clef overrides; source music and identities stay unchanged. */
 export interface ScoreViewConfig {
   /** Contiguous, zero-based window; end is exclusive. Rendering retains original identities. */
@@ -1118,6 +1128,7 @@ export interface RiffScoreConfig {
     themeOverrides?: DeepPartial<Theme>;
     /** Ordinary engraving; only tuplets applies in page view. */
     engraving?: EngravingConfig;
+    screenReader?: ScreenReaderConfig;
     scale: number;
     theme?: ThemeName;
     showBackground?: boolean; // Whether to show panel background (default: true)

@@ -151,6 +151,7 @@ const RiffScoreInner: React.FC<RiffScoreProps> = ({
                 showScoreTitle={config.ui.showScoreTitle}
                 view={config.ui.view}
                 engraving={config.ui.engraving}
+                screenReader={config.ui.screenReader}
                 tuplet={config.ui.engraving?.tuplets}
                 chordDisplay={config.chord?.display}
                 chordPlayback={config.chord?.playback}

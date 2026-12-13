@@ -34,6 +34,7 @@ interface RiffScoreConfig {
     showBlockedGhostNotes?: boolean;
     viewport?: ViewportConfig;
     engraving?: EngravingConfig;
+    screenReader?: ScreenReaderConfig; // What a screen reader says of the canvas
     themeOverrides?: DeepPartial<Theme>;
     scrollPadding?: { top?: number; bottom?: number };
     scoreTitleOffset?: { x?: number; y?: number };
@@ -92,6 +93,7 @@ interface RiffScoreConfig {
 | `ui.theme` | `'LIGHT'` |
 | `ui.showBackground` | `true` |
 | `ui.showScoreTitle` | `true` |
+| `ui.screenReader.announceSelection` | `true` |
 | `interaction.isEnabled` | `true` |
 | `interaction.enableKeyboard` | `true` |
 | `interaction.enablePlayback` | `true` |
@@ -249,6 +251,25 @@ generator options apply and a warning is logged.
   ui: { theme: 'COOL' }
 }} />
 ```
+
+### Screen Reader Texts
+
+The canvas has a name, instructions for its keys and a live region that reads the selected note and each change to it, all in English. A host with another language, its own keys or no toolbar can replace the first two and switch the last one off:
+
+```tsx
+<RiffScore config={{
+  ui: {
+    showToolbar: false,
+    screenReader: {
+      label: 'Éditeur de partition',
+      instructions: '',         // leaves them out
+      announceSelection: false, // say it yourself, on api.on('selection') and api.on('score')
+    },
+  },
+}} />
+```
+
+Fields you leave out keep the built-in text.
 
 ---
 

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `interaction.enableAudio`, changeable at run time: with `false` one view makes no sound (clicks, entry, arrow keys, MIDI input, playback) and Tone.js is never loaded, for hosts that play the music themselves.
 - `api.setEntry({ duration?, dotted?, accidental? })` sets the length and the dot of the next note entered by click, Enter or MIDI, and the accidental of the next clicked one, so a host can bring its own toolbar; the score and the selection stay as they are.
 - `chord.editable: false` draws the chord symbols without letting clicks or keys edit them in that view, for a host that owns the chord names; the API and `loadScore` still change them.
+- `ui.screenReader` replaces the name and the instructions that a screen reader speaks for the canvas, and can leave out the instructions and the announcement of the selected note, for hosts with another language or their own controls.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.
 - Headless written-pitch/key queries and the `score-annotations` extension capability.
