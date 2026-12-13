@@ -8,7 +8,7 @@
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { ChordInput } from '@/components/Canvas/ChordTrack/ChordInput';
 
 // Mock ChordService parseChord function
@@ -91,7 +91,7 @@ describe('ChordInput', () => {
       expect(onComplete).toHaveBeenCalledWith('Cmaj7');
     });
 
-    it('calls onCancel/onDelete for invalid chord on Enter', async () => {
+    it('calls onCancel for invalid chord on Enter', async () => {
       const user = userEvent.setup();
       const onComplete = jest.fn();
       const onCancel = jest.fn();
@@ -108,11 +108,36 @@ describe('ChordInput', () => {
       // Should not call onComplete
       expect(onComplete).not.toHaveBeenCalled();
 
-      // Should call onCancel (since no onDelete provided)
+      // Should call onCancel
       expect(onCancel).toHaveBeenCalled();
 
       // Should not show error message
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('invalid text over an existing chord', () => {
+    it.each([
+      ['Enter', (user: UserEvent) => user.keyboard('{Enter}')],
+      ['blur', (user: UserEvent) => user.click(document.body)],
+    ])('keeps the chord on %s', async (_name, leave) => {
+      const user = userEvent.setup();
+      const onCancel = jest.fn();
+      const onDelete = jest.fn();
+
+      render(
+        <svg>
+          <ChordInput {...defaultProps} initialValue="Am" onCancel={onCancel} onDelete={onDelete} />
+        </svg>
+      );
+
+      const input = screen.getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, 'NotAChord');
+      await leave(user);
+
+      expect(onDelete).not.toHaveBeenCalled();
+      expect(onCancel).toHaveBeenCalledTimes(1);
     });
   });
 
