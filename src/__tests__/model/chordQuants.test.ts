@@ -15,6 +15,8 @@ import {
   getMeasureSpan,
   getMeasureQuantCapacity,
   getValidChordQuants,
+  isValidChordPosition,
+  findOrphanedChords,
 } from '@/services/chord/ChordQuants';
 import { getNoteDuration } from '@/utils/core';
 import { NOTE_TYPES } from '@/constants';
@@ -144,5 +146,38 @@ describe('ChordQuants — anchor positions are exact prefix sums (no drift)', ()
     const lastAnchor = anchors[anchors.length - 1];
     const lastDur = getNoteDuration('quarter', true);
     expect(lastAnchor + lastDur).toBe(getMeasureQuantCapacity('6/8'));
+  });
+});
+
+describe('ChordQuants — where a chord may stand', () => {
+  const halves = singleStaffScore([measureOf([event('e0', 'half'), event('e1', 'half')])], '4/4');
+
+  it('is over any note, on its start or inside it', () => {
+    expect([0, 8, 32, 63].map((quant) => isValidChordPosition(halves, 0, quant))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('is not before the bar, after its music, in an empty bar or in no bar', () => {
+    expect(isValidChordPosition(halves, 0, -1)).toBe(false);
+    expect(isValidChordPosition(halves, 0, 64)).toBe(false);
+    expect(isValidChordPosition(halves, 1, 0)).toBe(false);
+    expect(isValidChordPosition(singleStaffScore([measureOf([])], '4/4'), 0, 0)).toBe(false);
+  });
+
+  it('only a chord with nothing under it is an orphan', () => {
+    const score: Score = {
+      ...halves,
+      chordTrack: [
+        { id: 'start', measure: 0, quant: 0, symbol: 'C' },
+        { id: 'inside', measure: 0, quant: 16, symbol: 'G7' },
+        { id: 'lost', measure: 0, quant: 48, symbol: 'Am' },
+      ],
+    };
+    const shorter = singleStaffScore([measureOf([event('e0', 'half')])], '4/4');
+    expect(findOrphanedChords(score, shorter)).toEqual(['lost']);
   });
 });

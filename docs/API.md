@@ -225,7 +225,7 @@ Other staves, the chord track and the measure count are never touched. If chord 
 | :--- | :--- | :--- | :--- |
 | `loadScore` | `loadScore(score)` | ✅ | Load a `Score` object. A score without `layout` keeps the current layout configuration (view mode, page size, margins, …); a score that carries `layout` replaces it, and fields its `layout` leaves out stay as the editor has them. A score the editor cannot hold is refused with `INVALID_SCORE` and nothing changes (see [malformed scores](#malformed-scores)). |
 | `reset` | `reset(template?, measures?)` | ✅ | Reset to blank score/template. |
-| `export` | `export(format)` | ✅ | Returns string (empty on error). `'json' \| 'abc' \| 'musicxml'`. Chord symbols are written wherever a staff starts a note or rest on their beat, not only on the top staff. A symbol that cannot be written in ABC or MusicXML (no staff starts on its beat, a later symbol shares its beat, MusicXML has no way to name it, or it holds a double quote, which ABC cannot write) is left out: the export succeeds with `EXPORT_WARNINGS` and names each one in `details.warnings`. |
+| `export` | `export(format)` | ✅ | Returns string (empty on error). `'json' \| 'abc' \| 'musicxml'`. Chord symbols are written wherever a staff starts a note or rest on their beat, not only on the top staff; MusicXML also carries one inside a held note. A symbol that cannot be written in ABC or MusicXML (in ABC, no staff starts on its beat; in MusicXML, no note or rest is there; a later symbol shares its beat, MusicXML has no way to name it, or it holds a double quote, which ABC cannot write) is left out: the export succeeds with `EXPORT_WARNINGS` and names each one in `details.warnings`. |
 | `import` | `import(format, content)` | ✅ | Replace the score (undoable): `'abc'` (ABC notation — see [ABC Import](./ABC_IMPORT.md)), `'musicxml'` (text, or the `ArrayBuffer` / `Uint8Array` of a `.musicxml` or compressed `.mxl` file — see [MusicXML Import](./MUSICXML_IMPORT.md)) or `'json'` (what `export('json')` writes). Reports `IMPORT_WARNINGS` with `details.warnings` when parts of the input cannot be represented; `IMPORT_FAILED` leaves the score untouched. |
 
 ### Malformed scores
@@ -288,13 +288,13 @@ The toolbar/custom-control BPM is a practice override shared by API playback. `a
 
 | Method | Signature | Status | Description |
 | :--- | :--- | :--- | :--- |
-| `addChord` | `addChord(position, symbol)` | ✅ | Add chord symbol at `{ measure, quant }`. |
+| `addChord` | `addChord(position, symbol)` | ✅ | Add chord symbol at `{ measure, quant }`: over a note or rest of some staff, on its start or inside it (`INVALID_POSITION` otherwise). |
 | `updateChord` | `updateChord(chordId, symbol)` | ✅ | Update an existing chord symbol. |
 | `removeChord` | `removeChord(chordId)` | ✅ | Remove a chord symbol. |
 | `getChords` | `getChords()` | ✅ | Get all chords sorted by position ascending. |
 | `getChord` | `getChord(chordId)` | ✅ | Get a specific chord by ID. |
 | `getChordAt` | `getChordAt(position)` | ✅ | Get the chord at `{ measure, quant }` (or `null`). |
-| `getValidChordPositions` | `getValidChordPositions()` | ✅ | `Map<measure, Set<quant>>` of valid chord positions. |
+| `getValidChordPositions` | `getValidChordPositions()` | ✅ | `Map<measure, Set<quant>>` of the positions the editor offers: every start of a note or rest. |
 
 ### Selection
 

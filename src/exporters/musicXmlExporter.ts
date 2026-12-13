@@ -17,6 +17,7 @@ import { Note } from 'tonal';
 import { canonicalizeKeySignature } from '@/utils/keyResolution';
 import { getClefReference } from '@/utils/clef';
 import { MUSICXML_CHORD_KINDS } from '@/services/chord/constants';
+import { quantizeChordAnchor } from '@/services/chord/ChordQuants';
 import { MeasureAccidentalState, keySignatureAltForLetter } from '@/utils/accidentalContext';
 
 /** Maps an alteration to its MusicXML <accidental> glyph name. 0 is natural. */
@@ -294,7 +295,7 @@ const parseChordForMusicXML = (
 /** Whether a chord symbol can be written as a `<harmony>`: one that cannot is left out. */
 export const canWriteHarmony = (symbol: string): boolean => parseChordForMusicXML(symbol) !== null;
 
-const generateHarmonyElement = (chord: ChordSymbol): string => {
+const generateHarmonyElement = (chord: ChordSymbol, offset: number): string => {
   const parsed = parseChordForMusicXML(chord.symbol);
   if (!parsed) return '';
 
@@ -329,6 +330,11 @@ const generateHarmonyElement = (chord: ChordSymbol): string => {
         <degree-alter>${degree.alter}</degree-alter>
         <degree-type>${degree.type}</degree-type>
       </degree>`;
+  }
+
+  if (offset) {
+    xml += `
+      <offset>${offset}</offset>`;
   }
 
   xml += `
@@ -557,6 +563,18 @@ const measureQuantSum = (events: ScoreEvent[]): number =>
 const measureSpanDivisions = (measureSpanQuants: number, divisions: number): number =>
   Math.round((measureSpanQuants / BASE_DIVISIONS_PER_QUARTER) * divisions);
 
+/**
+ * A distance in quants as an <offset>, in divisions. Chord positions are snapped to a fine grid, so
+ * one in a tuplet is a hair off the division it stands on: that division is written. A position
+ * between two divisions is written as a decimal, which <offset> allows.
+ */
+const offsetDivisions = (quants: number, divisions: number): number => {
+  const exact = (quants / BASE_DIVISIONS_PER_QUARTER) * divisions;
+  const whole = Math.round(exact);
+  const drift = ((whole - exact) / divisions) * BASE_DIVISIONS_PER_QUARTER;
+  return quantizeChordAnchor(drift) === 0 ? whole : Number(exact.toFixed(3));
+};
+
 const renderFullMeasureRest = (
   measureSpanQuants: number,
   divisions: number,
@@ -625,7 +643,8 @@ export const generateMusicXML = (score: Score): string => {
   // staff whenever it can carry it, otherwise the first staff that has the beat (see
   // chordPlacement). A <harmony> takes its time from where it stands in the measure, so one
   // written after the <backup> into a lower staff still sounds, and reads back, on its own beat.
-  // An empty bar is written as one whole-bar rest, which can carry a symbol on beat 0.
+  // One inside a held note goes in front of that note, with an <offset>. An empty bar is written
+  // as one whole-bar rest, which carries symbols like any other.
   const chordPlan = chordExportPlan(score, 'musicxml');
 
   // Calculate Key Signature Fifths (Global). Canonicalize first so a theoretical
@@ -637,6 +656,17 @@ export const generateMusicXML = (score: Score): string => {
   if (keySigData) {
     fifths = keySigData.type === 'sharp' ? keySigData.count : -keySigData.count;
   }
+
+  /** The symbols that go in front of an event: the one on its start, then those inside it. */
+  const harmonyBefore = (staffIndex: number, mIndex: number, quant: number): string => {
+    const onStart = chordPlan.chordAt(staffIndex, mIndex, quant);
+    const inside = chordPlan.chordsInside(staffIndex, mIndex, quant);
+    return [...(onStart ? [onStart] : []), ...inside]
+      .map((chord) =>
+        generateHarmonyElement(chord, offsetDivisions(chord.quant - quant, divisions))
+      )
+      .join('');
+  };
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
@@ -766,8 +796,7 @@ export const generateMusicXML = (score: Score): string => {
       const staffNumber = isGrandStaff ? staffIndex + 1 : undefined;
 
       if (!measure || measure.events.length === 0) {
-        const chord = chordPlan.chordAt(staffIndex, mIndex, 0);
-        if (chord) xml += generateHarmonyElement(chord);
+        xml += harmonyBefore(staffIndex, mIndex, 0);
         xml += renderFullMeasureRest(measureSpanQuants, divisions, staffNumber);
         return;
       }
@@ -776,8 +805,7 @@ export const generateMusicXML = (score: Score): string => {
       let localQuant = 0;
 
       events.forEach((event: ScoreEvent, eventIndex: number) => {
-        const chord = chordPlan.chordAt(staffIndex, mIndex, localQuant);
-        if (chord) xml += generateHarmonyElement(chord);
+        xml += harmonyBefore(staffIndex, mIndex, localQuant);
 
         xml += renderEvent(
           event,

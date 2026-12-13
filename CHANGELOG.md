@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ABC export writes rests for a pickup or unmetered bar that one voice leaves empty, so the voice's later bars and chord symbols stay in their own bars. MusicXML export writes every bar of the longest staff instead of stopping at the top staff's last bar, a pickup the top staff leaves empty lasts as long as the other staves' instead of a whole bar, and a pickup only a lower staff marks is still written as one.
 - Export no longer fails on a score whose `metadata` has no title.
 - Chord symbols stay with their notes when a bar is edited: inserting, deleting, shortening or overwriting a note, or making or removing a tuplet, no longer leaves the chords over the wrong notes, and undo restores both.
+- A chord symbol can stand inside a held note or rest. `addChord` accepts it, and MusicXML import and export keep it in place with `<offset>` instead of moving or dropping it. Two different symbols on one beat in a MusicXML file are reported.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

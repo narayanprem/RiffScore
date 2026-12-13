@@ -156,6 +156,9 @@ are inserted, deleted, or reflowed. They are independent of staves and render ab
 top staff. (An older v1 layout stored a single global `quant`; `migrateChordTrack`
 upgrades those scores on load.)
 
+A position is valid where some staff has a note or rest: on its start, which is where the editor
+offers a chord, or inside a held one, so that two chords can share a whole note.
+
 An edit inside a measure moves the chords with the notes (`moveChordsWithEvents`), so that every
 note that survives keeps the harmony that sounded over it:
 

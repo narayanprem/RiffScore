@@ -171,8 +171,9 @@ describe('reserved slots are not valid chord anchors', () => {
     const valid = getValidChordQuants(after);
     // real members at quant 0 and ~5.33 remain valid; the reserved tail (~10.67) is excluded.
     const m0 = valid.get(0)!;
-    expect(isValidChordPosition(valid, 0, 0)).toBe(true);
     expect([...m0].some((q) => Math.abs(q - (16 * 2) / 3) < 1e-6)).toBe(false); // ~10.67 not offered
+    expect(isValidChordPosition(after, 0, 0)).toBe(true);
+    expect(isValidChordPosition(after, 0, (16 * 2) / 3)).toBe(false);
   });
 });
 

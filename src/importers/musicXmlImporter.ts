@@ -55,7 +55,7 @@ import { MeasureAccidentalState, keySignatureAltForLetter } from '@/utils/accide
 import { clampBpm } from '@/utils/validation';
 import { parseChord } from '@/services/ChordService';
 import { MUSICXML_CHORD_KINDS } from '@/services/chord/constants';
-import { quantizeChordAnchor } from '@/services/chord/ChordQuants';
+import { getMeasureSpan, quantizeChordAnchor } from '@/services/chord/ChordQuants';
 import { createMetadata } from '@/services/MetadataService';
 import { parseXml, xmlChild, xmlChildren, xmlNumber, xmlText, type XmlElement } from './xml';
 import {
@@ -261,6 +261,8 @@ const NAVIGATION_WARNING =
 const DECORATIONS_WARNING =
   'Articulations, ornaments and other note decorations are not supported and were ignored';
 
+const SAME_BEAT_WARNING = 'Only one chord symbol fits on a beat; the first was kept';
+
 // ============================================================================
 // Raw events — what a part's measures contain, before voices are chosen
 // ============================================================================
@@ -322,8 +324,8 @@ class DocState {
   bpm: number | null = null;
   private rawBpm: number | null = null;
   readonly chords: ChordSymbol[] = [];
-  /** `${measure}:${quant}` of every chord kept, so a second symbol at the same beat is skipped. */
-  private readonly chordSlots = new Set<string>();
+  /** The symbol at `${measure}:${quant}` of every chord kept: a second one there is skipped. */
+  private readonly chordSlots = new Map<string, string>();
 
   applyKey(el: XmlElement, where: string): void {
     if (xmlChild(el, 'key-step')) {
@@ -399,10 +401,7 @@ class DocState {
   /** <harmony> at `at` quants into measure `measureIndex` → a chord-track entry. */
   addHarmony(el: XmlElement, measureIndex: number, at: Frac, where: string): void {
     const w = this.warnings;
-    // Two parts may carry the same symbol at the same beat: keep the first (before parsing it).
     const quant = quantizeChordAnchor(Math.max(0, fracToNumber(at)));
-    const slot = `${measureIndex}:${quant}`;
-    if (this.chordSlots.has(slot)) return;
     const root = xmlChild(el, 'root');
     if (!root) {
       if (xmlChild(el, 'function') || xmlChild(el, 'numeral')) {
@@ -478,6 +477,13 @@ class DocState {
         ? parsed.symbol.slice(canonical.length)
         : null;
       if (rest === null || /^[#b]/.test(rest)) continue;
+      const slot = `${measureIndex}:${quant}`;
+      const kept = this.chordSlots.get(slot);
+      if (kept !== undefined) {
+        // Two parts may carry the same symbol at the same beat.
+        if (kept !== parsed.symbol) w.add('harmony-same-beat', SAME_BEAT_WARNING, where);
+        return;
+      }
       if (i > 0) {
         w.add(
           `chord-simplified:${wanted}`,
@@ -485,7 +491,7 @@ class DocState {
           where
         );
       }
-      this.chordSlots.add(slot);
+      this.chordSlots.set(slot, parsed.symbol);
       this.chords.push({ id: chordId(), measure: measureIndex, quant, symbol: parsed.symbol });
       return;
     }
@@ -1141,11 +1147,10 @@ const buildMeasure = (raw: RawEvent[], m: RawMeasure, ctx: BuildContext): Measur
 // ============================================================================
 
 /**
- * A chord symbol anchors where some staff starts a note or rest, the same rule the editor uses
- * (`getValidChordQuants`). A symbol that landed anywhere else — an <offset> into a held note, a
- * note in a voice that was not imported, a position rounded away — moves back to the nearest
- * such start before it (a later symbol already on that beat wins). Symbols past the last bar
- * are dropped.
+ * A chord symbol stands over a note or rest of some staff, on its start or (an <offset>) inside it:
+ * the same rule the editor uses (`isValidChordPosition`). Notes are rounded to the 64th grid, so a
+ * symbol within half a quant of a start belongs there. One after the last note of the bar moves
+ * back to that note, if there is no symbol on it yet. Symbols past the last bar are dropped.
  */
 const anchorChords = (
   chords: ChordSymbol[],
@@ -1174,18 +1179,24 @@ const anchorChords = (
   };
   for (const chord of chords) {
     if (chord.measure >= barCount) continue;
+    const where = `bar ${chord.measure + 1}`;
     const starts = startsOf(chord.measure);
-    let quant = chord.quant;
-    if (!starts.some((q) => Math.abs(q - quant) < 1e-6)) {
-      quant = starts.filter((q) => q <= quant + 1e-6).pop() ?? 0;
+    let quant = starts.find((q) => Math.abs(q - chord.quant) <= 0.5) ?? chord.quant;
+    const end = Math.max(...staves.map((staff) => getMeasureSpan(staff.measures[chord.measure])));
+    const isLate = quant > 0 && quant >= quantizeChordAnchor(end);
+    if (isLate) quant = starts[starts.length - 1];
+    const slot = `${chord.measure}:${quant}`;
+    if (taken.has(slot)) {
+      warnings.add('harmony-same-beat', SAME_BEAT_WARNING, where);
+      continue;
+    }
+    if (isLate) {
       warnings.add(
         'harmony-anchor',
-        'Chord symbols that did not fall on the start of a note or rest were moved to the one sounding there',
-        `bar ${chord.measure + 1}`
+        'Chord symbols after the last note of a bar were moved back to it',
+        where
       );
     }
-    const slot = `${chord.measure}:${quant}`;
-    if (taken.has(slot)) continue;
     taken.add(slot);
     kept.push(quant === chord.quant ? chord : { ...chord, quant });
   }

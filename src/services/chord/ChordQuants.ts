@@ -61,8 +61,9 @@ export const getMeasureQuantCapacity = (timeSignature: string): number =>
 // ============================================================================
 
 /**
- * Get all valid positions where chords may be placed.
- * A position is valid if at least one staff has an event (note or rest) starting there.
+ * Get the positions the editor offers for a chord: every one where at least one staff has an event
+ * (note or rest) starting. A chord may also stand inside a held note (`isValidChordPosition`), but
+ * those positions have no end, and nothing on the page marks them.
  *
  * @param score - The score to analyze
  * @returns Map of measure index to set of valid local quants within that measure
@@ -95,15 +96,23 @@ export const getValidChordQuants = (score: Score): Map<number, Set<number>> => {
 };
 
 /**
- * Check if a position is valid for chord placement.
+ * Check if a chord may stand at a position: some staff has a note or rest there, on its start or
+ * held through it. A reserved tuplet slot is neither.
  */
-export const isValidChordPosition = (
-  validPositions: Map<number, Set<number>>,
-  measure: number,
-  quant: number
-): boolean => {
-  const measureQuants = validPositions.get(measure);
-  return measureQuants?.has(quantizeChordAnchor(quant)) ?? false;
+export const isValidChordPosition = (score: Score, measure: number, quant: number): boolean => {
+  const stood = quantizeChordAnchor(quant);
+  return score.staves.some((staff) => {
+    let end = 0;
+    return staff.measures[measure]?.events.some((event) => {
+      const start = end;
+      end += getNoteDuration(event.duration, event.dotted, event.tuplet);
+      return (
+        !isReservedSlot(event) &&
+        quantizeChordAnchor(start) <= stood &&
+        stood < quantizeChordAnchor(end)
+      );
+    });
+  });
 };
 
 // ============================================================================
@@ -121,10 +130,8 @@ export const isValidChordPosition = (
 export const findOrphanedChords = (currentScore: Score, updatedScore: Score): string[] => {
   if (!currentScore.chordTrack?.length) return [];
 
-  const newValidPositions = getValidChordQuants(updatedScore);
-
   return currentScore.chordTrack
-    .filter((chord) => !isValidChordPosition(newValidPositions, chord.measure, chord.quant))
+    .filter((chord) => !isValidChordPosition(updatedScore, chord.measure, chord.quant))
     .map((chord) => chord.id);
 };
 

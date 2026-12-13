@@ -1129,34 +1129,64 @@ describe('MusicXML importer — harmony', () => {
         harmony('C', 'none') + note('F4', 'whole')
       )
     );
-    // G7 was written 16 quants into the half note: no note starts there, so it moves back to it.
+    // G7 was written 16 quants into the half note, and stays there.
     expect(score.chordTrack?.map((c) => [c.measure, c.quant, c.symbol])).toEqual([
       [0, 0, 'C'],
       [0, 16, 'F'],
-      [0, 32, 'G7'],
+      [0, 48, 'G7'],
     ]);
   });
 
-  it('moves a symbol that is not on the start of a note to the note sounding there', () => {
+  it('keeps a symbol inside a held note or rest where the file puts it', () => {
     const r = parseMusicXML(
       tune(
         harmony('C', 'major') +
           note('C4', 'half') +
           harmony('G', 'dominant', '<offset>8</offset>') +
           note('D4', 'half') +
-          harmony('F', 'major', '<offset>-16</offset>')
+          harmony('F', 'major', '<offset>-16</offset>'),
+        harmony('A', 'minor') +
+          harmony('E', 'minor', '<offset>32</offset>') +
+          '<note><rest measure="yes"/><duration>64</duration></note>'
       )
     );
-    // G7 was placed 8 quants after the second note began → back to that note (quant 32); the
-    // negative offset puts F at quant 48, where no note starts → back to quant 32 too, where G7
-    // already sits, so it is dropped.
     expect(r.ok && r.score.chordTrack?.map((c) => [c.measure, c.quant, c.symbol])).toEqual([
       [0, 0, 'C'],
-      [0, 32, 'G7'],
+      [0, 40, 'G7'],
+      [0, 48, 'F'],
+      [1, 0, 'Am'],
+      [1, 32, 'Em'],
     ]);
-    expect(r.warnings).toEqual([
-      'Chord symbols that did not fall on the start of a note or rest were moved to the one sounding there (2 occurrences, first at bar 1)',
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('moves a symbol after the last note of a bar back to that note, if it is free', () => {
+    const after = harmony('G', 'dominant');
+    const free = parseMusicXML(tune(note('C4', 'half') + note('D4', 'half') + after));
+    expect(free.ok && free.score.chordTrack?.map((c) => [c.quant, c.symbol])).toEqual([[32, 'G7']]);
+    expect(free.warnings).toEqual([
+      'Chord symbols after the last note of a bar were moved back to it (bar 1)',
     ]);
+
+    const taken = parseMusicXML(tune(harmony('C', 'major') + note('D4', 'whole') + after));
+    expect(taken.ok && taken.score.chordTrack?.map((c) => [c.quant, c.symbol])).toEqual([[0, 'C']]);
+    expect(taken.warnings).toEqual([
+      'Only one chord symbol fits on a beat; the first was kept (bar 1)',
+    ]);
+  });
+
+  it('keeps a symbol on its note when the note is rounded to the 64th grid', () => {
+    const offGrid = (pitch: string, duration: number) =>
+      `<note><pitch><step>${pitch}</step><octave>4</octave></pitch><duration>${duration}</duration></note>`;
+    const score = ok(tune(offGrid('C', 10.7) + harmony('F', 'major') + offGrid('D', 21.3)));
+    expect(score.chordTrack?.map((c) => c.quant)).toEqual([11]);
+  });
+
+  it('says so when two different symbols stand on one beat, but not when they are the same', () => {
+    const two = (second: string) =>
+      warningsOf(tune(harmony('C', 'major') + harmony(second, 'major') + note('C4', 'whole')));
+    expect(two('C')).toEqual([]);
+    expect(two('F')).toEqual(['Only one chord symbol fits on a beat; the first was kept (bar 1)']);
   });
 
   it('reports symbols it cannot read', () => {

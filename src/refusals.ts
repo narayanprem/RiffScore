@@ -183,7 +183,7 @@ export const REFUSALS: Record<RefusalCode, RefusalSpec> = {
   // --- chords ---
   CHORD_NOT_FOUND: { severity: 'error', message: s('Chord not found') },
   NO_CHORD_AT_POSITION: { severity: 'error', message: s('No chord at that position') },
-  INVALID_POSITION: { severity: 'error', message: s('Chords must be placed at note positions') },
+  INVALID_POSITION: { severity: 'error', message: s('Chords must be placed over a note or rest') },
   EMPTY_CHORD_TRACK: { severity: 'warning', message: s('No chords in track') },
   CHORD_EMPTY: { severity: 'error', message: s('Enter a chord symbol') },
   CHORD_INVALID_ROOT: { severity: 'error', message: s('Unrecognized chord') },

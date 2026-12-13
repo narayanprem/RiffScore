@@ -63,16 +63,19 @@ describe('ScoreAPI chord symbols in export', () => {
     }
   );
 
-  it.each(['abc', 'musicxml'] as const)('says so when a chord has no place in %s', (format) => {
+  it.each([
+    ['abc', 8, 'is not on the start of a note or rest'],
+    ['musicxml', 64, 'is not over a note or rest'],
+  ] as const)('says so when a chord has no place in %s', (format, quant, reason) => {
     const api = setup();
     let text = '';
     act(() => {
       heldOverMoving(api());
-      // A chord half-way through a quarter note: nothing starts there on either staff.
+      // Half-way through a quarter note, where nothing starts on either staff, or after the bar.
       const score = api().getScore();
       api().loadScore({
         ...score,
-        chordTrack: [...(score.chordTrack ?? []), { id: 'x', measure: 0, quant: 8, symbol: 'Am' }],
+        chordTrack: [...(score.chordTrack ?? []), { id: 'x', measure: 0, quant, symbol: 'Am' }],
       });
       text = api().export(format);
     });
@@ -84,13 +87,36 @@ describe('ScoreAPI chord symbols in export', () => {
       status: 'warning',
       method: 'export',
       code: 'EXPORT_WARNINGS',
-      details: {
-        format,
-        warnings: [
-          'Chord symbol "Am" in bar 1 is not on the start of a note or rest and was left out',
-        ],
-      },
+      details: { format, warnings: [`Chord symbol "Am" in bar 1 ${reason} and was left out`] },
     });
+  });
+
+  it('takes a second chord inside a held note, and MusicXML brings it back', () => {
+    const api = setup();
+    let text = '';
+    act(() => {
+      heldOverMoving(api()).addChord({ measure: 0, quant: 40 }, 'C');
+    });
+    expect(api().result).toMatchObject({ ok: true, method: 'addChord' });
+
+    act(() => {
+      text = api().export('musicxml');
+      api().reset('treble', 1).import('musicxml', text);
+    });
+    expect(api().result).toMatchObject({ ok: true, status: 'info', method: 'import' });
+    expect(chords(api())).toEqual([
+      [0, 16, 'G7'],
+      [0, 40, 'C'],
+    ]);
+  });
+
+  it('refuses a chord where nothing sounds', () => {
+    const api = setup();
+    act(() => {
+      heldOverMoving(api()).addChord({ measure: 0, quant: 64 }, 'C');
+    });
+    expect(api().result).toMatchObject({ ok: false, code: 'INVALID_POSITION' });
+    expect(chords(api())).toEqual([[0, 16, 'G7']]);
   });
 
   it.each(['abc', 'musicxml'] as const)(
