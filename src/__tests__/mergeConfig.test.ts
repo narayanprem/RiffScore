@@ -61,6 +61,7 @@ describe('mergeConfig', () => {
       expect(mergeRiffConfig({ interaction }).interaction).toMatchObject({
         enablePlayback: false,
         enableAudio: true,
+        enableMidi: true,
       });
     });
 

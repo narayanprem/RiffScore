@@ -6,6 +6,8 @@ import { deriveAccidental } from '@/services/MusicService';
 
 export type Accidental = 'sharp' | 'flat' | 'natural' | null;
 
+const NO_DEVICE = { connected: false, deviceName: null, error: null };
+
 export const useMIDI = (
   addChordCallback: (
     measureIndex: number,
@@ -25,7 +27,7 @@ export const useMIDI = (
     connected: boolean;
     deviceName: string | null;
     error: string | null;
-  }>({ connected: false, deviceName: null, error: null });
+  }>(NO_DEVICE);
 
   const ownsInputRef = useRef(ownsInput);
   useEffect(() => {
@@ -70,7 +72,7 @@ export const useMIDI = (
         return;
       }
       if (inputs.length === 0) {
-        setMidiStatus({ connected: false, deviceName: null, error: null });
+        setMidiStatus(NO_DEVICE);
         return;
       }
       const device = inputs[0];
@@ -130,6 +132,7 @@ export const useMIDI = (
       if (midiChordTimer.current) clearTimeout(midiChordTimer.current);
       midiChordBuffer.current = [];
       if (midiCleanupRef.current) midiCleanupRef.current();
+      setMidiStatus(NO_DEVICE);
     };
     // scoreRef is intentionally omitted - it's stable and only used in callbacks
     // eslint-disable-next-line react-hooks/exhaustive-deps

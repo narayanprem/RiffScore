@@ -47,6 +47,7 @@ interface RiffScoreConfig {
     enableKeyboard: boolean; // Keyboard shortcuts
     enablePlayback: boolean; // Playback controls
     enableAudio?: boolean;   // All sound: note feedback and playback
+    enableMidi?: boolean;    // MIDI note input
     allowEventInsertion?: boolean;
     allowDurationChanges?: boolean;
     allowEventDeletion?: boolean;
@@ -91,6 +92,7 @@ interface RiffScoreConfig {
 | `interaction.enableKeyboard` | `true` |
 | `interaction.enablePlayback` | `true` |
 | `interaction.enableAudio` | `true` |
+| `interaction.enableMidi` | `true` |
 | `score.title` | `'Untitled'` |
 | `score.bpm` | `120` |
 | `score.timeSignature` | `'4/4'` |
@@ -279,6 +281,16 @@ For a host that plays the music itself. Clicks, entry, arrow keys and MIDI input
 ```tsx
 <RiffScore config={{
   interaction: { enableAudio: false }
+}} />
+```
+
+### Disable MIDI Input
+
+An interactive editor asks the browser for MIDI access when it mounts, and the browser may ask the person for permission. With `false` it never asks; switching it on at run time asks then.
+
+```tsx
+<RiffScore config={{
+  interaction: { enableMidi: false }
 }} />
 ```
 

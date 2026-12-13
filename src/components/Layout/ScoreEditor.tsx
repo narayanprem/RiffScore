@@ -89,6 +89,8 @@ interface ScoreEditorContentProps {
   enablePlayback?: boolean;
   /** When false, this view makes no sound and has no playback. */
   enableAudio?: boolean;
+  /** When false, this view never asks the browser for MIDI access. */
+  enableMidi?: boolean;
 }
 
 // ------------------------------------------------------------------
@@ -122,6 +124,7 @@ const ScoreEditorBody = ({
   enableKeyboard = true,
   enablePlayback: playbackSwitch = true,
   enableAudio = true,
+  enableMidi = true,
 }: ScoreEditorContentProps) => {
   // Without audio there is no playback either.
   const enablePlayback = playbackSwitch && enableAudio;
@@ -214,7 +217,7 @@ const ScoreEditorBody = ({
     isDotted,
     activeAccidental,
     scoreRef,
-    interactive,
+    interactive && enableMidi,
     () => !!scoreContainerRef.current?.contains(document.activeElement),
     enableAudio
   );

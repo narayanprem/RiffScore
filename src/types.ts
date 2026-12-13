@@ -1031,6 +1031,8 @@ export interface InteractionConfig extends InteractionPolicy {
   enablePlayback: boolean;
   /** All sound of this view, playback included. When false, Tone.js is never loaded. Default true. */
   enableAudio?: boolean;
+  /** MIDI note input. When false, the browser is never asked for MIDI access. Default true. */
+  enableMidi?: boolean;
 }
 
 export interface RiffScoreConfig {
@@ -1131,6 +1133,7 @@ export const DEFAULT_RIFF_CONFIG: RiffScoreConfig = {
     enableKeyboard: true,
     enablePlayback: true,
     enableAudio: true,
+    enableMidi: true,
   },
   score: {
     title: 'Untitled',

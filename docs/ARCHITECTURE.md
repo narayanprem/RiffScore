@@ -564,7 +564,7 @@ Selection
 ```typescript
 RiffScoreConfig
   ├── ui: { showToolbar, scale, theme? }
-  ├── interaction: { isEnabled, enableKeyboard, enablePlayback, enableAudio }
+  ├── interaction: { isEnabled, enableKeyboard, enablePlayback, enableAudio, enableMidi }
   ├── score: { title, bpm, timeSignature, keySignature, staff?, measureCount?, staves? }
   └── chord?: {
         display?: { notation, useSymbols }

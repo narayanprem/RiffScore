@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `interaction.enableMidi`, changeable at run time: with `false` an editor never asks the browser for MIDI access.
 - `interaction.enableAudio`, changeable at run time: with `false` one view makes no sound (clicks, entry, arrow keys, MIDI input, playback) and Tone.js is never loaded, for hosts that play the music themselves.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.

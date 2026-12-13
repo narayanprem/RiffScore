@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useMIDI } from '@/hooks/audio/useMIDI';
 import { requestMIDIAccess, setupMIDIListeners } from '@/engines/midiEngine';
 import type { Score } from '@/types';
@@ -30,4 +30,25 @@ it('does not attach a listener when access resolves after unmount', async () => 
     resolve({ inputs: [{ name: 'Test keyboard' }], access: {}, error: null });
   });
   expect(setupMIDIListeners).not.toHaveBeenCalled();
+});
+
+it('reports no device once it is switched off, also while it is asking again', async () => {
+  (requestMIDIAccess as jest.Mock).mockResolvedValueOnce({
+    inputs: [{ name: 'Test keyboard' }],
+    access: {},
+    error: null,
+  });
+  (setupMIDIListeners as jest.Mock).mockReturnValue(jest.fn());
+  const { result, rerender } = renderHook(
+    ({ enabled }) => useMIDI(jest.fn(), 'quarter', false, null, scoreRef, enabled),
+    { initialProps: { enabled: true } }
+  );
+  await waitFor(() => expect(result.current.midiStatus.deviceName).toBe('Test keyboard'));
+
+  const none = { connected: false, deviceName: null, error: null };
+  rerender({ enabled: false });
+  expect(result.current.midiStatus).toEqual(none);
+  (requestMIDIAccess as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+  rerender({ enabled: true });
+  expect(result.current.midiStatus).toEqual(none);
 });
