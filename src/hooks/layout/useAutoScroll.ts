@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import type { ScoreLayout } from '@/engines/layout/types';
 import type { Selection, PreviewNote, ChordSymbol } from '@/types';
 
@@ -26,8 +26,12 @@ export const useAutoScroll = ({
   originX = 0,
   enabled = true,
 }: UseAutoScrollProps): void => {
+  /**
+   * Scrolls as little as keeps x in view. `ahead` turns the page at the right edge instead, and goes
+   * at once to an x that is out of view: the music does not wait for a smooth scroll.
+   */
   const scrollToX = useCallback(
-    (x: number | null) => {
+    (x: number | null, ahead = false) => {
       const container = containerRef.current;
       if (!enabled || !container || !container.clientWidth || x === null || !Number.isFinite(x))
         return;
@@ -38,12 +42,13 @@ export const useAutoScroll = ({
         target < scrollLeft + padding
           ? target - padding
           : target > scrollLeft + clientWidth - padding
-            ? target - clientWidth + padding
+            ? target - (ahead ? padding : clientWidth - padding)
             : scrollLeft;
       const next = Math.max(0, Math.min(left, scrollWidth - clientWidth));
       if (Math.abs(next - scrollLeft) > 1) {
         const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        container.scrollTo({ left: next, behavior: reducedMotion ? 'auto' : 'smooth' });
+        const isLate = ahead && (target < scrollLeft || target > scrollLeft + clientWidth);
+        container.scrollTo({ left: next, behavior: reducedMotion || isLate ? 'auto' : 'smooth' });
       }
     },
     [containerRef, enabled, originX, scale]
@@ -84,8 +89,15 @@ export const useAutoScroll = ({
     scrollToX(quantX(previewNote.measureIndex, previewNote.visualQuant));
   }, [previewNote, quantX, scrollToX]);
 
+  const { measureIndex, quant } = playbackPosition;
+  const followedRef = useRef<Pick<typeof playbackPosition, 'measureIndex' | 'quant'>>(null);
   useEffect(() => {
-    if (playbackPosition.measureIndex === null || playbackPosition.quant === null) return;
-    scrollToX(quantX(playbackPosition.measureIndex, playbackPosition.quant));
-  }, [playbackPosition.measureIndex, playbackPosition.quant, quantX, scrollToX]);
+    const followed = followedRef.current;
+    const hasMoved = followed?.measureIndex !== measureIndex || followed?.quant !== quant;
+    followedRef.current = { measureIndex, quant };
+    if (measureIndex === null || quant === null) return;
+    // The eye reads ahead of the music: the notes to come must be in view, not only this one.
+    // A position that stays, as in a pause, turns no page when an edit changes the layout.
+    scrollToX(quantX(measureIndex, quant), hasMoved);
+  }, [measureIndex, quant, quantX, scrollToX]);
 };

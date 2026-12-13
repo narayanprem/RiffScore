@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A click on a chord symbol that chord recognition owns, or on the lower edge of any symbol in a large `chord.display.font`, no longer enters a high note in the bar below it.
 - Enter on a selected chord symbol always opens its input; after the pointer had come onto the score or left it, the key could enter the note at the entry cursor, or do nothing, instead.
 - A short last note leaves room for the next one: once a bar was as wide as its music, no click between a sixteenth or shorter value and the barline entered anything, so a run of sixteenths could not be entered with the mouse, nor a new bar started after one. The barline itself no longer takes the click either.
+- Playback past the right edge scrolls like a page turn, so the notes to come are in view; the sounding note used to stay at the edge.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

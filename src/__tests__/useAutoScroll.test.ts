@@ -43,16 +43,43 @@ test('disabled and zero-width hosts do not scroll', () => {
   );
   expect(scrollTo).not.toHaveBeenCalled();
 });
-test('playback and keyboard previews use the canonical quant position', () => {
-  renderHook(() =>
-    useAutoScroll({
-      ...base,
-      selection: { ...selection, eventId: null },
-      playbackPosition: { measureIndex: 0, quant: 16, duration: 0 },
-    })
-  );
-  expect(scrollTo).toHaveBeenLastCalledWith({ left: 780, behavior: expect.any(String) });
-  scrollTo.mockClear();
+describe('playback', () => {
+  const playing = {
+    ...base,
+    selection: { ...selection, eventId: null },
+    playbackPosition: { measureIndex: 0, quant: 16, duration: 0 },
+  };
+  const scrolledTo = (scrollLeft: number) => ({
+    current: { ...container, scrollLeft } as HTMLDivElement,
+  });
+
+  // The note is at 960: past the right margin of a view from 770, left of one from 970.
+  test.each([
+    ['turns the page at the right edge, with the next notes in view', 770, 'smooth'],
+    ['goes at once to a note that is already right of the view', 0, 'auto'],
+    ['goes back at once to a note left of the view, as at a repeat', 970, 'auto'],
+  ])('%s', (_name, scrollLeft, behavior) => {
+    renderHook(() => useAutoScroll({ ...playing, containerRef: scrolledTo(scrollLeft) }));
+    expect(scrollTo.mock.calls).toEqual([[{ left: 900, behavior }]]);
+  });
+
+  test('stays while its note is in view', () => {
+    renderHook(() => useAutoScroll({ ...playing, containerRef: scrolledTo(800) }));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  test('a paused position turns no page when an edit moves its note past the edge', () => {
+    const { rerender } = renderHook((props) => useAutoScroll(props), {
+      initialProps: { ...playing, containerRef: scrolledTo(780) },
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    const getX = Object.assign(() => 85, { measureOrigin: () => 500 });
+    const edited = { ...layout, getX } as unknown as ScoreLayout;
+    rerender({ ...playing, containerRef: scrolledTo(780), layout: edited });
+    expect(scrollTo.mock.calls).toEqual([[{ left: 790, behavior: 'smooth' }]]);
+  });
+});
+test('keyboard previews use the canonical quant position', () => {
   renderHook(() =>
     useAutoScroll({
       ...base,

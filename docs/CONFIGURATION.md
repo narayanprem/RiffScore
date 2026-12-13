@@ -580,7 +580,7 @@ Explicit `ui.viewport.bounds` takes precedence over callback bounds. Invalid bou
 
 `riffscore/extensions` is a headless entry point containing contract version 1, capability names and `assertExtensionCompatibility`. This is an explicit compatibility check, not a registry, loader, license manager or global service container. React integrations use ordinary imports, props and providers.
 
-Viewport resolvers may return `autoScroll: true` to follow selection, keyboard entry and playback within a scrollable frame. It defaults off for custom viewports. Core uses the canonical engraving coordinates, resolved origin and effective scale; page views and measure windows retain their own behavior. Reduced-motion preferences disable smooth scrolling.
+Viewport resolvers may return `autoScroll: true` to follow selection, keyboard entry and playback within a scrollable frame. It defaults off for custom viewports. Core uses the canonical engraving coordinates, resolved origin and effective scale; page views and measure windows retain their own behavior. Playback that reaches the right edge turns the page: its note moves to the left side, so the next ones are in view. Reduced-motion preferences disable smooth scrolling.
 
 ### Notehead labels and below-staff rows
 
