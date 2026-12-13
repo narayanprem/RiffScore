@@ -31,7 +31,7 @@ const own = (table: object, key: unknown): boolean =>
 const optional = (
   bag: Record<string, unknown>,
   key: string,
-  type: 'string' | 'number' | 'object'
+  type: 'string' | 'number' | 'boolean' | 'object'
 ): string | null => {
   const value = bag[key];
   if (value === undefined || value === null) return null;
@@ -122,6 +122,7 @@ export const findScoreStructureProblem = (score: unknown): string | null => {
   const header =
     optional(score, 'title', 'string') ??
     optional(score, 'timeSignature', 'string') ??
+    optional(score, 'timeSymbol', 'boolean') ??
     name(score, 'keySignature', 'key') ??
     optional(score, 'bpm', 'number') ??
     optional(score, 'metadata', 'object') ??

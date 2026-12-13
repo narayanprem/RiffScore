@@ -57,6 +57,7 @@ export interface StaffProps {
   clef: string;
   keySignature: string;
   timeSignature: string;
+  timeSymbol?: boolean; // Draw the meter as its sign (C, cut C) where it has one
   measures: MeasureData[];
 
   // Layout
@@ -111,6 +112,7 @@ const Staff: React.FC<StaffProps> = ({
   clef,
   keySignature,
   timeSignature,
+  timeSymbol,
   measures,
   baseY = CONFIG.baseY,
   staffLayout,
@@ -435,6 +437,7 @@ const Staff: React.FC<StaffProps> = ({
             clef={clef}
             keySignature={keySignature}
             timeSignature={timeSignature}
+            timeSymbol={timeSymbol}
             baseY={CONFIG.baseY} // Use normalized baseY
             showTimeSignature={systemIndex === 0}
             onClefClick={(e) => {

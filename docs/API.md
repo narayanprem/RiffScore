@@ -235,7 +235,7 @@ Other staves, the chord track and the measure count are never touched. If chord 
 - `staves`, `measures`, `events` or `notes` that are not arrays, or an entry in one that is not an object;
 - an event whose `duration` is not a canonical [note value](#note-values), an event with no notes that is not a rest, or a half-described `tuplet`;
 - a note whose `pitch` is neither `null` nor a string;
-- a `title`, `keySignature`, `clef` or metadata field that is not a string, or a `bpm` that is not a number;
+- a `title`, `keySignature`, `clef` or metadata field that is not a string, a `bpm` that is not a number, or a `timeSymbol` that is not a boolean;
 - a `timeSignature` with no `/` in it (other than `"none"` or an empty string), or one longer than sixty-four whole notes to the bar;
 - a `layout` that names a page size or margin preset that does not exist, or a `staffSize` that is not a number above zero (fields a layout leaves out stay as the editor has them, or come from the defaults when the editor starts from the score);
 - a `chordTrack` entry without a numeric position, or without a `measure` in a score stamped with the current `schemaVersion`;

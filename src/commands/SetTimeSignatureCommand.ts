@@ -1,5 +1,6 @@
 import { Command } from './types';
 import { Score, Staff, ChordSymbol, ScoreEvent } from '@/types';
+import { TIME_SYMBOLS } from '@/constants';
 import { reflowScore, tupletsFitTimeSignature } from '@/utils/core';
 import { measureId } from '@/utils/id';
 import { findOrphanedChords, removeOrphanedChords } from '@/services/chord/ChordQuants';
@@ -7,18 +8,31 @@ import { findOrphanedChords, removeOrphanedChords } from '@/services/chord/Chord
 export class SetTimeSignatureCommand implements Command {
   type = 'SET_TIME_SIGNATURE';
   private previousTimeSignature: string | null = null;
+  private previousTimeSymbol: boolean | undefined = undefined;
   private previousStaves: Staff[] | null = null;
   private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
-  constructor(private newSignature: string) {}
+  /**
+   * @param newSignature - The meter, such as '3/4'
+   * @param asSymbol - Write it as its sign (C, cut C); a meter that has none stays in numbers
+   */
+  constructor(
+    private newSignature: string,
+    private asSymbol = false
+  ) {}
 
   execute(score: Score): Score {
     this.previousTimeSignature = score.timeSignature;
+    this.previousTimeSymbol = score.timeSymbol;
     this.previousStaves = score.staves;
     this.previousChordTrack = score.chordTrack;
 
+    // The sign goes with the meter it was chosen for: a meter set without it drops it.
+    const timeSymbol = (this.asSymbol && this.newSignature in TIME_SYMBOLS) || undefined;
+
     if (this.newSignature === score.timeSignature) {
-      return score;
+      // The same meter written the other way: the bars stay as they are.
+      return timeSymbol === score.timeSymbol ? score : { ...score, timeSymbol };
     }
 
     // A tuplet group is atomic (reflow never splits it); a group whose footprint exceeds a whole bar
@@ -56,6 +70,7 @@ export class SetTimeSignatureCommand implements Command {
     const reflowed: Score = {
       ...score,
       timeSignature: this.newSignature,
+      timeSymbol,
       staves: newStaves,
     };
 
@@ -74,6 +89,7 @@ export class SetTimeSignatureCommand implements Command {
     return {
       ...score,
       timeSignature: this.previousTimeSignature,
+      timeSymbol: this.previousTimeSymbol,
       staves: this.previousStaves,
       chordTrack: this.previousChordTrack,
     };

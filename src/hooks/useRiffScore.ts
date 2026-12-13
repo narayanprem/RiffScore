@@ -65,6 +65,7 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     measureCount,
     title,
     timeSignature,
+    timeSymbol,
     keySignature,
     bpm,
     chordTrack,
@@ -100,9 +101,14 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     const defaults = { title: t, timeSignature: meter, keySignature: key, bpm: tempo };
     // The chord track is part of the document, like the staves: without it the seed score would
     // differ from the same score passed to api.loadScore(). Omitted (not `undefined`) when absent.
-    const given = Object.entries({ title, timeSignature, keySignature, bpm, chordTrack }).filter(
-      ([, value]) => value != null
-    );
+    const given = Object.entries({
+      title,
+      timeSignature,
+      timeSymbol,
+      keySignature,
+      bpm,
+      chordTrack,
+    }).filter(([, value]) => value != null);
     const document = { ...defaults, ...Object.fromEntries(given) };
     const kept = () => ({
       ...defaults,
@@ -152,6 +158,7 @@ export const useRiffScore = (userConfig: DeepPartial<RiffScoreConfig> = {}): Use
     measureCount,
     title,
     timeSignature,
+    timeSymbol,
     keySignature,
     bpm,
     chordTrack,

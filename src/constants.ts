@@ -9,6 +9,8 @@
 
 import { CONFIG } from './config';
 import { Key } from 'tonal';
+import { TIME_SIG_DIGITS } from './constants/SMuFL';
+import type { Score } from './types';
 import { getClefReference } from './utils/clef';
 
 // =============================================================================
@@ -60,6 +62,32 @@ export const getMeasureCapacity = (timeSignature: string): number => {
   }
   return TIME_SIGNATURES['4/4'];
 };
+
+/** The sign that can stand for a meter, in each place it is shown or written. */
+export interface TimeSymbol {
+  label: string; // Its name in the time signature menu
+  glyph: string; // SMuFL glyph
+  musicXml: string; // `symbol` attribute of <time>
+  abc: string; // Value of the M: field
+}
+
+/** The meters that have a sign, keyed like `TIME_SIGNATURES`. */
+export const TIME_SYMBOLS: Record<string, TimeSymbol> = {
+  '4/4': { label: 'C', glyph: TIME_SIG_DIGITS.common, musicXml: 'common', abc: 'C' },
+  '2/2': { label: 'Cut C', glyph: TIME_SIG_DIGITS.cutCommon, musicXml: 'cut', abc: 'C|' },
+};
+
+/**
+ * The sign a score's meter is written as, or undefined when it is written in numbers: the score
+ * does not ask for the sign (`timeSymbol`), or its meter has none.
+ *
+ * @tested src/__tests__/TimeSymbol.test.tsx
+ */
+export const getTimeSymbol = ({
+  timeSignature,
+  timeSymbol,
+}: Pick<Score, 'timeSignature' | 'timeSymbol'>): TimeSymbol | undefined =>
+  timeSymbol ? TIME_SYMBOLS[timeSignature || '4/4'] : undefined;
 
 // =============================================================================
 // KEY SIGNATURES (Generated from Tonal)

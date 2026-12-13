@@ -60,6 +60,7 @@ describe('findScoreStructureProblem', () => {
       { ...sound(), timeSignature: '99999999/4' },
       'timeSignature is longer than sixty-four whole notes to the bar',
     ],
+    [{ ...sound(), timeSymbol: 'cut' }, 'timeSymbol must be a boolean'],
     [{ ...sound(), keySignature: 'constructor' }, 'keySignature "constructor" is not a key'],
     [{ ...sound(), keySignature: 42 }, 'keySignature must be a string'],
     [
