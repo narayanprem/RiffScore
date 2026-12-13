@@ -278,18 +278,22 @@ describe('MusicXML Chord Symbol Export', () => {
 
   it.each([
     // A score from elsewhere may spell its symbols as it likes
-    ['C4', 'suspended-fourth', 0],
-    ['C7M', 'major-seventh', 0],
-    ['Cm/maj7', 'major-minor', 0],
-    ['C7(b9)', 'dominant', 1],
-    ['C69', 'major-sixth', 1],
-    ['Cm69', 'minor-sixth', 1],
-  ])('reads the spelling %s before it writes it', (symbol, kind, degrees) => {
+    ['C4', '4', 'suspended-fourth', 0],
+    ['C7M', '7M', 'major-seventh', 0],
+    ['Cº', 'º', 'diminished', 0],
+    ['Cm/maj7', 'mmaj7', 'major-minor', 0],
+    ['C7(b9)', '7(b9)', 'dominant', 1],
+    ['C7(9)', '7(9)', 'dominant-ninth', 0],
+    ['C69', '69', 'major-sixth', 1],
+    ['Cm69', 'm69', 'minor-sixth', 1],
+    ['C7(13/9)', '13', 'dominant-13th', 0],
+    ['C 7(9)', '7(9)', 'dominant-ninth', 0],
+  ])('reads the spelling %s, and writes it as the text', (symbol, text, kind, degrees) => {
     const xml = generateMusicXML(
       createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol }])
     );
 
-    expect(xml).toContain(`>${kind}</kind>`);
+    expect(xml).toContain(`<kind text="${text}">${kind}</kind>`);
     expect(xml.split('<degree ')).toHaveLength(degrees + 1);
     expect(xml).not.toContain('<bass>');
   });
@@ -305,15 +309,16 @@ describe('MusicXML Chord Symbol Export', () => {
   });
 
   it('writes the name a file gave the chord, and hides only the degrees that name holds', () => {
-    const degreeUnder = (kindText?: string) => {
+    const degreeUnder = (kindText?: string, symbol = 'G7b9') => {
       const xml = generateMusicXML(
-        createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol: 'G7b9', kindText }])
+        createScoreWithChords([{ id: 'chord-1', measure: 0, quant: 0, symbol, kindText }])
       );
       return [/<kind[^>]*>/.exec(xml)?.[0], /<degree(?!-)[^>]*>/.exec(xml)?.[0]];
     };
 
     expect(degreeUnder()).toEqual(['<kind text="7b9">', '<degree print-object="no">']);
     expect(degreeUnder('7(b9)')).toEqual(['<kind text="7(b9)">', '<degree print-object="no">']);
+    expect(degreeUnder('7b9', 'G7(b9)')[1]).toBe('<degree print-object="no">');
     expect(degreeUnder('7')).toEqual(['<kind text="7">', '<degree>']);
     expect(degreeUnder('"7" & more')).toEqual([
       '<kind text="&quot;7&quot; &amp; more">',
