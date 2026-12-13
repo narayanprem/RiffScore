@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
-import { Score } from '@/types';
+import { Score, Selection } from '@/types';
 import { tupletsFitTimeSignature } from '@/utils/core';
 import { refuse, type RefusalSeverity } from '@/refusals';
 import { Command } from '@/commands/types';
 import { AddMeasureCommand, DeleteMeasureCommand } from '@/commands/MeasureCommands';
+import { SetSelectionCommand } from '@/commands/selection';
+import { SelectionEngine } from '@/engines/SelectionEngine';
 import { TogglePickupCommand } from '@/commands/TogglePickupCommand';
 import { SetGrandStaffCommand } from '@/commands/SetGrandStaffCommand';
 import { SetTimeSignatureCommand } from '@/commands/SetTimeSignatureCommand';
@@ -11,6 +13,10 @@ import { SetKeySignatureCommand } from '@/commands/SetKeySignatureCommand';
 
 interface UseMeasureActionsProps {
   score: Score;
+  selection: Selection;
+  selectionEngine: SelectionEngine;
+  /** The score as it is now, with every dispatched command applied */
+  getScore: () => Score;
   clearSelection: () => void;
   setPreviewNote: (note: null) => void;
   dispatch: (command: Command) => void;
@@ -32,6 +38,9 @@ interface UseMeasureActionsReturn {
  */
 export const useMeasureActions = ({
   score,
+  selection,
+  selectionEngine,
+  getScore,
   clearSelection,
   setPreviewNote,
   dispatch,
@@ -62,13 +71,34 @@ export const useMeasureActions = ({
     [score.keySignature, dispatch]
   );
 
-  const addMeasure = useCallback(() => {
-    dispatch(new AddMeasureCommand());
-  }, [dispatch]);
+  const { measureIndex: selectedIndex, staffIndex } = selection;
 
+  /** Add a measure after the selected one, or at the end. */
+  const addMeasure = useCallback(() => {
+    dispatch(new AddMeasureCommand(selectedIndex === null ? undefined : selectedIndex + 1));
+  }, [dispatch, selectedIndex]);
+
+  /** Remove the selected measure, or the last one. */
   const removeMeasure = useCallback(() => {
-    dispatch(new DeleteMeasureCommand());
-  }, [dispatch]);
+    if (selectedIndex === null) {
+      dispatch(new DeleteMeasureCommand());
+      return;
+    }
+    dispatch(new DeleteMeasureCommand(selectedIndex));
+    // Select the measure that took its place. With the selection gone, pressing the button again
+    // would take the last measure of the score instead.
+    const { staves } = getScore();
+    const { measures } = staves[staffIndex] ?? staves[0];
+    const measureIndex = Math.min(selectedIndex, measures.length - 1);
+    const event = measures[measureIndex]?.events[0];
+    selectionEngine.dispatch(
+      new SetSelectionCommand({
+        measureIndex: measureIndex < 0 ? null : measureIndex,
+        eventId: event?.id ?? null,
+        noteId: event?.notes[0]?.id ?? null,
+      })
+    );
+  }, [dispatch, getScore, selectedIndex, staffIndex, selectionEngine]);
 
   return {
     handleTimeSignatureChange,
