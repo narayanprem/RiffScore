@@ -137,7 +137,10 @@ export function useHoverPreview({
 
       if (targetMode === 'APPEND') {
         if (!barHasRoom) {
-          if (measureIndex === currentStaff.measures.length - 1) {
+          if (
+            measureIndex === currentStaff.measures.length - 1 &&
+            canAddEventToMeasure([], activeDuration, isDotted, currentQuantsPerMeasure)
+          ) {
             // Last bar overflows into a new one — that's allowed, not blocked.
             targetMeasureIndex = measureIndex + 1;
             targetIndex = 0;

@@ -93,3 +93,40 @@ describe('#263 append past a full last bar', () => {
     expect(dispatched.some((c) => c instanceof AddEventCommand)).toBe(true);
   });
 });
+
+describe('a note without room opens a bar only past the end, and only if a bar can hold it', () => {
+  /** Commits a note of `activeDuration` with auto-advance and returns the dispatched commands. */
+  const commit = (
+    measureIndex: number,
+    placement: { mode: 'APPEND' | 'INSERT'; index: number },
+    activeDuration: string,
+    isDotted = false
+  ) => {
+    const dispatch = jest.fn();
+    const { result } = renderHook(() =>
+      useNoteEntry({ ...props(fullBarScore(), dispatch), activeDuration, isDotted })
+    );
+    act(() => {
+      result.current.addNoteToMeasure(measureIndex, { pitch: 'D4', ...placement }, true);
+    });
+    return dispatch.mock.calls.map(([command]) => command);
+  };
+
+  it.each([
+    // The ghost stands in the bar to come, so a click at the end hands over its index there
+    ['APPEND', 0],
+    ['APPEND', 1],
+    ['INSERT', 1],
+  ] as const)('%s at index %i, past the note of the last bar, opens one', (mode, index) => {
+    const [first] = commit(0, { mode, index }, 'quarter');
+    expect(first).toBeInstanceOf(AddMeasureCommand);
+  });
+
+  it('an insert in front of a note of the last bar enters nothing', () => {
+    expect(commit(0, { mode: 'INSERT', index: 0 }, 'quarter')).toEqual([]);
+  });
+
+  it.each([0, 1])('a note longer than a bar enters nothing (bar index %i)', (measureIndex) => {
+    expect(commit(measureIndex, { mode: 'APPEND', index: 1 }, 'whole', true)).toEqual([]);
+  });
+});

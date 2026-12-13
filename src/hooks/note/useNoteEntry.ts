@@ -175,6 +175,10 @@ export function useNoteEntry({
       const currentStaffIndex =
         newNote.staffIndex !== undefined ? newNote.staffIndex : selection.staffIndex;
       const currentStaffData = getActiveStaff(currentScore, currentStaffIndex);
+      // A note longer than a whole bar has no room in a new one either.
+      const canOpenBar =
+        shouldAutoAdvance &&
+        canAddEventToMeasure([], activeDuration, isDotted, currentQuantsPerMeasure);
 
       // (#263) Phantom target past the last existing bar. A hover/keyboard APPEND ghost past the end
       // of a FULL last bar targets `measureIndex + 1` — a bar that doesn't exist yet. Committing a
@@ -191,7 +195,7 @@ export function useNoteEntry({
       // is still stale on that synchronous re-entry) — that path must fall through to the normal
       // dispatch. Running before the tuplet/slot branches also means a stale selection on a tuplet
       // member can't be overwritten.
-      if (measureIndex >= currentStaffData.measures.length && shouldAutoAdvance) {
+      if (measureIndex >= currentStaffData.measures.length && canOpenBar) {
         dispatch(new AddMeasureCommand());
         addNoteToMeasureCallback(
           measureIndex,
@@ -330,7 +334,9 @@ export function useNoteEntry({
           currentQuantsPerMeasure
         )
       ) {
-        if (shouldAutoAdvance && measureIndex === currentStaffData.measures.length - 1) {
+        // Between two notes the ghost is crossed out (useHoverPreview): only the end overflows.
+        const isAtEnd = mode === 'APPEND' || insertIndex >= targetMeasure.events.length;
+        if (canOpenBar && isAtEnd && measureIndex === currentStaffData.measures.length - 1) {
           // Auto-create new measure via Command
           dispatch(new AddMeasureCommand());
           // Recursive call will now target the new measure

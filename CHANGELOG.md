@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Chord symbols stay with their notes in a new time signature. Those whose old place held no note were dropped, and the others stood over other music.
 - A click on the stem, flag, accidental or dot of a note no longer leaves the note hanging on the mouse, where the next move (or the next tap on a touch screen) changed its pitch.
 - A long press on the score in Safari on an iPad or iPhone selects the note instead of opening the menu for text.
+- A note without room in the last bar opens a new one only at the end of the score, and only if a bar can hold it. A note clicked in between two notes went into a new bar although its ghost was crossed out, and one longer than a whole bar (a whole note in 3/4) left an empty bar behind; its ghost under the mouse is now crossed out too.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18
