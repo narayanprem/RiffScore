@@ -86,14 +86,13 @@ export const createChordMethods = (
         return this;
       }
 
-      // Validate position is valid (has note anchor)
-      const validPositions = getValidChordQuants(score);
-      if (!isValidChordPosition(validPositions, position.measure, position.quant)) {
+      // Validate position is valid (a note or rest sounds there)
+      if (!isValidChordPosition(score, position.measure, position.quant)) {
         setResult({
           ok: false,
           status: 'error',
           method: 'addChord',
-          message: `Invalid position { measure: ${position.measure}, quant: ${position.quant} }. Chords must be placed at note positions.`,
+          message: `Invalid position { measure: ${position.measure}, quant: ${position.quant} }. Chords must be placed over a note or rest.`,
           code: 'INVALID_POSITION',
           details: { position },
         });

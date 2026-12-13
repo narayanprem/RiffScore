@@ -98,6 +98,8 @@ const findChordTrackProblem = (chordTrack: unknown, placed: boolean): string | n
     if (!isBag(chord)) return `${at} must be an object`;
     if (typeof chord.symbol !== 'string') return `${at}.symbol must be a string`;
     if (isInheritedName(chord.symbol)) return `${at}.symbol is not a chord symbol`;
+    const kindText = optional(chord, 'kindText', 'string');
+    if (kindText) return `${at}.${kindText}`;
     if (typeof chord.quant !== 'number' || !Number.isFinite(chord.quant) || chord.quant < 0) {
       return `${at}.quant must be a number, zero or more`;
     }

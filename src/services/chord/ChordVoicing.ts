@@ -6,7 +6,8 @@
  * @tested src/__tests__/services/ChordService.test.ts
  */
 
-import { Chord, Note } from 'tonal';
+import { Note } from 'tonal';
+import { getTonalChord, splitChordSymbol } from './utils';
 
 // ============================================================================
 // VOICING GENERATION
@@ -20,10 +21,13 @@ import { Chord, Note } from 'tonal';
  * @returns Array of note names with octave (e.g., ['C3', 'E3', 'G4', 'B4'])
  */
 export const getChordVoicing = (symbol: string): string[] => {
-  const chord = Chord.get(symbol.split('/')[0]);
+  const chord = getTonalChord(symbol);
   if (!chord.tonic || !chord.notes.length) return [];
 
-  const notes = chord.notes;
+  // Beside other altered tones, tonal takes a flat five for a sharp eleven over a natural fifth.
+  const [perfect, flat] = [Note.transpose(chord.tonic, '5P'), Note.transpose(chord.tonic, '5d')];
+  const hasFlatFive = splitChordSymbol(symbol).suffix.includes('b5');
+  const notes = chord.notes.map((note) => (hasFlatFive && note === perfect ? flat : note));
   const voicing: string[] = [];
 
   // Dynamic bass octave: high roots (G and above) use octave 2, others use octave 3

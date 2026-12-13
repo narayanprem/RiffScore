@@ -1,9 +1,11 @@
 import { Command } from './types';
-import { Score, ScoreEvent } from '@/types';
+import { Score, ScoreEvent, ChordSymbol } from '@/types';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 
 export class UpdateEventCommand implements Command {
   public readonly type = 'UPDATE_EVENT';
   private previousEvent: ScoreEvent | null = null;
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   constructor(
     private measureIndex: number,
@@ -38,7 +40,8 @@ export class UpdateEventCommand implements Command {
     const newStaves = [...score.staves];
     newStaves[this.staffIndex] = { ...activeStaff, measures: newMeasures };
 
-    return { ...score, staves: newStaves };
+    this.previousChordTrack = score.chordTrack;
+    return moveChordsWithEvents(score, { ...score, staves: newStaves });
   }
 
   undo(score: Score): Score {
@@ -64,6 +67,6 @@ export class UpdateEventCommand implements Command {
     const newStaves = [...score.staves];
     newStaves[this.staffIndex] = { ...activeStaff, measures: newMeasures };
 
-    return { ...score, staves: newStaves };
+    return { ...score, staves: newStaves, chordTrack: this.previousChordTrack };
   }
 }

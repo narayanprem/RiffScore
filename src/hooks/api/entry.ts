@@ -12,6 +12,7 @@ import { Measure, ScoreEvent } from '@/types';
 import { AddEventCommand } from '@/commands/AddEventCommand';
 import { AddNoteToEventCommand } from '@/commands/AddNoteToEventCommand';
 import { DeleteEventCommand } from '@/commands/DeleteEventCommand';
+import { EventBatchCommand } from '@/commands/EventBatchCommand';
 import { FillReservedSlotCommand } from '@/commands/FillReservedSlotCommand';
 import { InsertTupletMemberCommand } from '@/commands/InsertTupletMemberCommand';
 import { InsertEventCommand } from '@/commands/InsertEventCommand';
@@ -20,6 +21,7 @@ import { ApplyTupletCommand } from '@/commands/TupletCommands';
 import { RemoveTupletCommand } from '@/commands/RemoveTupletCommand';
 import { UpdateNoteCommand } from '@/commands/UpdateNoteCommand';
 import { AddMeasureCommand } from '@/commands/MeasureCommands';
+import type { Command } from '@/commands/types';
 import { isValidPitch, parseDuration, show } from '@/utils/validation';
 import { refuse } from '@/refusals';
 import { noteId, eventId as createEventId } from '@/utils/id';
@@ -298,6 +300,11 @@ function executeInsertion(
     for (const evt of eventsToInsert) {
       const evtQuants = getNoteDuration(evt.duration, evt.dotted);
 
+      // What is removed, the rests that fill a gap and the new event go in as one edit, so that a
+      // chord symbol over an overwritten note stays on its beat.
+      const steps: Command[] = [];
+      const removedIds = new Set<string>();
+
       // FIX: Store overwrite plan ONCE before any modifications
       if (config.mode === 'overwrite') {
         const overwritePlan = getOverwritePlan(originalMeasure, currentInsertQuant, evtQuants);
@@ -307,20 +314,23 @@ function executeInsertion(
         // (which would leave the bar overfull) (#242).
         if (overwritePlan.toRemove.length > 0) {
           overwritePlan.toRemove.forEach((id) => {
-            dispatch(new DeleteEventCommand(measureIndex, id, staffIndex, { vanish: true }));
+            steps.push(new DeleteEventCommand(measureIndex, id, staffIndex, { vanish: true }));
+            removedIds.add(id);
           });
           state.warnings.push(`Overwrote ${overwritePlan.toRemove.length} event(s)`);
         }
       }
 
-      // Get fresh measure state after deletions
-      const currentMeasure = getScore().staves[staffIndex].measures[measureIndex];
+      // The fresh measure state, as the deletions will leave it
+      const currentEvents = getScore().staves[staffIndex].measures[measureIndex].events.filter(
+        (e) => !removedIds.has(e.id)
+      );
 
       // Find insertion index
       let insertIndex = 0;
       let scannedQuant = 0;
-      while (insertIndex < currentMeasure.events.length && scannedQuant < currentInsertQuant) {
-        const e = currentMeasure.events[insertIndex];
+      while (insertIndex < currentEvents.length && scannedQuant < currentInsertQuant) {
+        const e = currentEvents[insertIndex];
         scannedQuant += getNoteDuration(e.duration, e.dotted, e.tuplet);
         insertIndex++;
       }
@@ -330,7 +340,7 @@ function executeInsertion(
         const gap = currentInsertQuant - scannedQuant;
         const gapRests = createRestsForRange(gap, createEventId);
         gapRests.forEach((r) => {
-          dispatch(
+          steps.push(
             new AddEventCommand(
               measureIndex,
               true,
@@ -351,7 +361,7 @@ function executeInsertion(
       let insertedNoteId: string | null = null;
 
       if (config.isRest) {
-        dispatch(
+        steps.push(
           new AddEventCommand(
             measureIndex,
             true,
@@ -370,7 +380,7 @@ function executeInsertion(
           tied: evt.tied,
           id: insertedNoteId,
         });
-        dispatch(
+        steps.push(
           new AddEventCommand(
             measureIndex,
             false,
@@ -383,6 +393,8 @@ function executeInsertion(
           )
         );
       }
+
+      dispatch(steps.length > 1 ? new EventBatchCommand(steps) : steps[0]);
 
       // ADVANCE CURSOR MODEL: Set cursor to the NEXT position after insertion
       // This enables natural sequential chaining: addNote().addNote() appends
@@ -486,15 +498,19 @@ function executeInsertion(
 
           // Delete events from current measure and re-add to next — vanish: true so a moved
           // tuplet member is removed outright (relocated), not left as a reserved slot (#242).
-          eventsToMove.forEach((movedEvent) => {
-            dispatch(new DeleteEventCommand(measureIndex, movedEvent.id, staffIndex, { vanish: true }));
-          });
+          // One edit, so that their chord symbols go to the next measure with them.
+          const removals = eventsToMove.map(
+            (movedEvent) =>
+              new DeleteEventCommand(measureIndex, movedEvent.id, staffIndex, { vanish: true })
+          );
 
-          // Re-add at start of next measure using InsertEventCommand to preserve ALL properties
-          eventsToMove.forEach((movedEvent, idx) => {
-            // InsertEventCommand accepts the complete ScoreEvent, preserving tuplet, tied, etc.
-            dispatch(new InsertEventCommand(measureIndex + 1, movedEvent, idx, staffIndex));
-          });
+          // Re-add at start of next measure using InsertEventCommand to preserve ALL properties:
+          // it accepts the complete ScoreEvent, preserving tuplet, tied, etc.
+          const insertions = eventsToMove.map(
+            (movedEvent, idx) =>
+              new InsertEventCommand(measureIndex + 1, movedEvent, idx, staffIndex)
+          );
+          dispatch(new EventBatchCommand([...removals, ...insertions]));
 
           state.warnings.push(
             `Insert overflow: ${eventsToMove.length} event(s) moved to next measure`

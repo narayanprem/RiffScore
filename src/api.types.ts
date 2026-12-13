@@ -841,7 +841,8 @@ export interface MusicEditorAPI {
    */
   getChordAt(position: { measure: number; quant: number }): ChordSymbol | null;
   /**
-   * Get all valid positions where chords can be placed.
+   * Get the positions the editor offers for a chord: those where some staff starts a note or
+   * rest. `addChord` also takes a position inside a held one.
    * @returns Map of 0-based measure index to set of valid local quants
    * @status implemented
    */

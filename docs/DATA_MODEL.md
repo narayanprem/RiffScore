@@ -155,6 +155,7 @@ ChordSymbol {
   measure: number               // 0-based measure index
   quant: number                 // Local quant position within the measure (0 = start)
   symbol: string                // Canonical letter notation: 'Cmaj7', 'Dm', 'G7'
+  kindText?: string             // What a MusicXML file writes after the root: '7M' for 'Cmaj7'
 }
 ```
 
@@ -165,6 +166,24 @@ are inserted, deleted, or reflowed. They are independent of staves and render ab
 top staff. (An older v1 layout stored a single global `quant`; `migrateChordTrack`
 upgrades those scores on load.)
 
+A position is valid where some staff has a note or rest: on its start, which is where the editor
+offers a chord, or inside a held one, so that two chords can share a whole note.
+
+An edit inside a measure moves the chords with the notes (`moveChordsWithEvents`), so that every
+note that survives keeps the harmony that sounded over it:
+
+- A chord goes where its note or rest goes. One inside a held note keeps its distance from the
+  start of that note.
+- When the note under a chord is deleted, or no longer lasts until the chord, the chord goes to the
+  event that now stands there, unless that one brings a chord of its own.
+- A chord over the empty room at the end of a measure (the last note was deleted) stays on its
+  beat until a note is entered there.
+- While another staff has notes in the measure, the chords stay on their beats: those notes have
+  not moved.
+
+A new time signature moves the bar lines, not the music: each chord keeps its place in the stream of
+events and gets the measure and quant that place has now (`moveChordsWithBarlines`).
+
 ### Input Formats
 
 The `ChordParser` accepts multiple input formats and normalizes them to letter notation:
@@ -174,6 +193,23 @@ The `ChordParser` accepts multiple input formats and normalizes them to letter n
 | Letter names | `Cmaj7`, `Am`, `F#dim` | `Cmaj7`, `Am`, `F#dim` |
 | Solfège | `Do`, `Re`, `Sol7` | `C`, `D`, `G7` |
 | Roman numerals | `IV`, `ii7`, `V` | Resolved from key context |
+| Major seventh | `C7M`, `CM7`, `CΔ`, `Cma7` | `Cmaj7` |
+| Diminished, half-diminished | `B°`, `Bº`, `Bø`, `Bm7(b5)` | `Bdim`, `Bdim`, `Bm7b5`, `Bm7b5` |
+| Tones in brackets or after a slash | `G7(b9)`, `G7(9)`, `G7/9`, `C6/9` | `G7b9`, `G9`, `G9`, `C69` |
+| Sign after the number | `C5+`, `E7(#5)`, `G7(9-)` | `Caug`, `Eaug7`, `G7b9` |
+| Suspended | `C4`, `Csus`, `C7(4)` | `Csus4`, `Csus4`, `C7sus4` |
+
+A canonical symbol is a root, one of the qualities in `MUSICXML_CHORD_KINDS`, the tones that change
+it in a fixed order (`b5 #5 b9 #9 #11 b13`, `sus2 sus4`, `add9 add11 add13`), and a bass note. A
+spelling that names anything else (`C7alt`, `C7no5`) is refused with `CHORD_INVALID_QUALITY`; it is
+never read as a simpler chord. The spellings themselves are the table `CHORD_SPELLINGS`.
+
+### The Name in a File
+
+MusicXML describes a chord by its kind and says in `<kind text="…">` how to write it. An import keeps
+that text in `kindText` when it is not the symbol's own suffix, so that an export gives the chord the
+same name again. RiffScore itself shows `symbol`. `UpdateChordCommand` drops `kindText` with the
+symbol it named.
 
 ### Display Notations
 
@@ -183,6 +219,8 @@ Stored chords can be rendered in different notation systems via `ChordDisplayCon
 - `'nashville'` — `4maj7`
 - `'fixedDo'` — `Domaj7`
 - `'movableDo'` — `Famaj7` (relative to key)
+
+Every notation writes the whole suffix (`G7b9` is `V7b9`, `57b9`, `Sol7b9`).
 
 ---
 

@@ -217,6 +217,90 @@ describe('planChordExport', () => {
   });
 });
 
+// --- Inside a held note ------------------------------------------------------------------------
+
+describe('chords inside a held note', () => {
+  // Both staves hold a half note from beat 3; the top one also holds beat 2.
+  const score: Score = {
+    ...scoreOf([
+      ['h h', 'w'],
+      ['q q h', 'w'],
+    ]),
+    chordTrack: [
+      { id: 'a', measure: 0, quant: 0, symbol: 'C' },
+      { id: 'b', measure: 0, quant: 16, symbol: 'Dm' },
+      { id: 'c', measure: 0, quant: 32, symbol: 'G' },
+      { id: 'd', measure: 0, quant: 40, symbol: 'G7' },
+      { id: 'e', measure: 0, quant: 48, symbol: 'Am' },
+      { id: 'f', measure: 1, quant: 24, symbol: 'F' },
+    ],
+  };
+
+  it('are written in MusicXML in front of that note, at an <offset>', () => {
+    const xml = generateMusicXML(score);
+    expect(count(xml, '<harmony>')).toBe(6);
+    const divisions = Number(/<divisions>(\d+)</.exec(xml)![1]);
+    const quants = [...xml.matchAll(/<offset>(\d+)</g)].map((m) => (Number(m[1]) * 16) / divisions);
+    expect(quants).toEqual([8, 16, 24]);
+    expect(validateMusicXmlStructure(xml)).toEqual([]);
+    expect(exportWarnings(score, 'musicxml')).toEqual([]);
+  });
+
+  it('come back from MusicXML where they were', () => {
+    const result = parseMusicXML(generateMusicXML(score));
+    expect(result.ok && anchors(result.score.chordTrack)).toEqual(anchors(score.chordTrack));
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('are left out of ABC, which has no such place, and the export says so', () => {
+    const abc = generateABC(score, score.bpm);
+    const written = [...abc.matchAll(/"([^"]*)"/g)].map((match) => match[1]);
+    expect(written).toEqual(['C', 'G', 'Dm']);
+    expect(exportWarnings(score, 'abc')).toEqual([
+      'Chord symbol "G7" in bar 1 is not on the start of a note or rest and was left out',
+      'Chord symbol "Am" in bar 1 is not on the start of a note or rest and was left out',
+      'Chord symbol "F" in bar 2 is not on the start of a note or rest and was left out',
+    ]);
+  });
+
+  it.each([
+    ['on a triplet position', 21.333],
+    ['off every grid', 20.123],
+  ])('keep their exact place %s', (_place, quant) => {
+    const triplet: Score = {
+      ...scoreOf([['h h', 'T q h']]),
+      chordTrack: [{ id: 'a', measure: 0, quant, symbol: 'C' }],
+    };
+    const result = parseMusicXML(generateMusicXML(triplet));
+    expect(result.ok && anchors(result.score.chordTrack)).toEqual([[0, quant, 'C']]);
+  });
+
+  it('give way to a later one on the same beat', () => {
+    const two: Score = {
+      ...scoreOf([['w']]),
+      chordTrack: [
+        { id: 'a', measure: 0, quant: 16, symbol: 'C' },
+        { id: 'b', measure: 0, quant: 16, symbol: 'F' },
+      ],
+    };
+    expect(count(generateMusicXML(two), '<harmony>')).toBe(1);
+    expect(exportWarnings(two, 'musicxml')).toEqual([
+      'Chord symbol "C" in bar 1 shares its beat with a later chord symbol and was left out',
+    ]);
+  });
+
+  it('are reported when they lie after the end of the bar', () => {
+    const late: Score = {
+      ...scoreOf([['w']]),
+      chordTrack: [{ id: 'a', measure: 0, quant: 64, symbol: 'C' }],
+    };
+    expect(count(generateMusicXML(late), '<harmony>')).toBe(0);
+    expect(exportWarnings(late, 'musicxml')).toEqual([
+      'Chord symbol "C" in bar 1 is not over a note or rest and was left out',
+    ]);
+  });
+});
+
 // --- Round trips -------------------------------------------------------------------------------
 
 const CASES: [string, Score][] = [
@@ -608,10 +692,9 @@ describe('what an export leaves out is worked out for the format it is written i
     expect(generateABC(score, score.bpm)).toContain('z4 "G"z |]');
   });
 
-  it('MusicXML has not, and says so', () => {
-    expect(exportWarnings(score, 'musicxml')).toEqual([
-      'Chord symbol "G" in bar 1 is not on the start of a note or rest and was left out',
-    ]);
-    expect(count(generateMusicXML(score), '<harmony>')).toBe(0);
+  it('MusicXML writes it inside the whole-bar rest', () => {
+    expect(exportWarnings(score, 'musicxml')).toEqual([]);
+    const result = parseMusicXML(generateMusicXML(score));
+    expect(result.ok && anchors(result.score.chordTrack)).toEqual([[0, 64, 'G']]);
   });
 });

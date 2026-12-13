@@ -1,6 +1,7 @@
 import { Command } from './types';
-import { Score, ScoreEvent, Note } from '@/types';
+import { Score, ScoreEvent, Note, ChordSymbol } from '@/types';
 import { updateMeasure } from '@/utils/commandHelpers';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 import {
   cloneEvent,
   getTupletRun,
@@ -23,6 +24,7 @@ export class DeleteNoteCommand implements Command {
   private deletedEvent: ScoreEvent | null = null;
   private deletedNote: Note | null = null;
   private wasLastNoteInEvent: boolean = false;
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
   // Tuplet path (last-note-in-a-tuplet-member):
   private isTupletPath: boolean = false;
   private runStart: number = -1;
@@ -37,7 +39,8 @@ export class DeleteNoteCommand implements Command {
   ) {}
 
   execute(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    this.previousChordTrack = score.chordTrack;
+    const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const eventIndex = measure.events.findIndex((e) => e.id === this.eventId);
       if (eventIndex === -1) return false;
 
@@ -88,12 +91,13 @@ export class DeleteNoteCommand implements Command {
       }
       return true;
     });
+    return moveChordsWithEvents(score, edited);
   }
 
   undo(score: Score): Score {
     if (this.deletedEventIndex === -1 || !this.deletedNote) return score;
 
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    const restored = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const newEvents = [...measure.events];
 
       if (!this.wasLastNoteInEvent) {
@@ -128,5 +132,6 @@ export class DeleteNoteCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return { ...restored, chordTrack: this.previousChordTrack };
   }
 }

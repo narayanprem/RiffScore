@@ -1,6 +1,7 @@
 import { Command } from './types';
-import { Score, Note, ScoreEvent } from '@/types';
+import { Score, Note, ScoreEvent, ChordSymbol } from '@/types';
 import { updateMeasure } from '@/utils/commandHelpers';
+import { moveChordsWithEvents } from '@/services/chord/ChordQuants';
 import { eventId as createEventId } from '@/utils/id';
 
 /**
@@ -18,6 +19,7 @@ import { eventId as createEventId } from '@/utils/id';
  */
 export class AddEventCommand implements Command {
   public readonly type = 'ADD_EVENT';
+  private previousChordTrack: ChordSymbol[] | undefined = undefined;
 
   /**
    * @param measureIndex - Index of the target measure
@@ -41,7 +43,8 @@ export class AddEventCommand implements Command {
   ) {}
 
   execute(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    this.previousChordTrack = score.chordTrack;
+    const edited = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const newEvents = [...measure.events];
       const eventId = this.eventId || createEventId();
 
@@ -83,10 +86,11 @@ export class AddEventCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return moveChordsWithEvents(score, edited);
   }
 
   undo(score: Score): Score {
-    return updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
+    const restored = updateMeasure(score, this.staffIndex, this.measureIndex, (measure) => {
       const newEvents = [...measure.events];
 
       if (this.index !== undefined && this.index >= 0 && this.index < newEvents.length) {
@@ -98,5 +102,6 @@ export class AddEventCommand implements Command {
       measure.events = newEvents;
       return true;
     });
+    return { ...restored, chordTrack: this.previousChordTrack };
   }
 }

@@ -273,6 +273,34 @@ describe('UpdateChordCommand', () => {
       expect(updatedChord!.quant).toBe(originalChord!.quant);
     });
 
+    it('drops the name a file gave the chord with the symbol it named, and undo brings it back', () => {
+      const score = createTestScore([
+        { id: 'chord_001', measure: 0, quant: 0, symbol: 'Cmaj7', kindText: '7M' },
+      ]);
+      const command = new UpdateChordCommand('chord_001', { symbol: 'C6' });
+
+      const afterUpdate = command.execute(score);
+      expect(findChordById(afterUpdate, 'chord_001')).toEqual({
+        id: 'chord_001',
+        measure: 0,
+        quant: 0,
+        symbol: 'C6',
+      });
+      expect(findChordById(command.undo(afterUpdate), 'chord_001')!.kindText).toBe('7M');
+    });
+
+    it.each([{ symbol: 'Cmaj7' }, { quant: 16 }])(
+      'keeps the name a file gave the chord while the symbol stays: %j',
+      (updates) => {
+        const score = createTestScore([
+          { id: 'chord_001', measure: 0, quant: 0, symbol: 'Cmaj7', kindText: '7M' },
+        ]);
+
+        const afterUpdate = new UpdateChordCommand('chord_001', updates).execute(score);
+        expect(findChordById(afterUpdate, 'chord_001')!.kindText).toBe('7M');
+      }
+    );
+
     it('returns unchanged score when chord ID not found', () => {
       const score = createScoreWithChords();
       const command = new UpdateChordCommand('nonexistent_chord', { symbol: 'X' });

@@ -105,9 +105,9 @@ score.select(0)
 ```javascript
 const score = window.riffScore.active;
 
-// Chords anchor to existing events: a chord can only sit where a note or rest
-// already starts, and a fresh score's measures are empty. So add a note at beat 1
-// of each measure first, then attach the chord there. Positions are measure-local
+// Chords anchor to existing events: a chord can only sit over a note or rest (on its
+// start, or inside a held one), and a fresh score's measures are empty. So add a note at
+// beat 1 of each measure first, then attach the chord there. Positions are measure-local
 // — { measure, quant } where quant is relative to the start of the measure
 // (0 = beat 1), NOT a global offset.
 score.select(0).addNote('C4', 'whole')   // event at beat 1 of measure 1
@@ -121,7 +121,7 @@ score.addChord({ measure: 0, quant: 0 }, 'C')
      .addChord({ measure: 2, quant: 0 }, 'G7')
      .addChord({ measure: 3, quant: 0 }, 'C');
 
-// Tip: call getValidChordPositions() to discover exactly where chords may be placed.
+// Tip: call getValidChordPositions() to list where the notes and rests start.
 ```
 
 ### Navigate and Edit Chords

@@ -4,7 +4,7 @@ import { TIME_SYMBOLS, getMeasureCapacity } from '@/constants';
 import { rebarMeasures, reflowScore, repairTies, tupletsFitTimeSignature } from '@/utils/core';
 import { measureId } from '@/utils/id';
 import { isBarUnderFull } from '@/services/MeasureTiming';
-import { findOrphanedChords, removeOrphanedChords } from '@/services/chord/ChordQuants';
+import { moveChordsWithBarlines } from '@/services/chord/ChordQuants';
 import {
   RepeatStructure,
   getSectionBounds,
@@ -101,13 +101,8 @@ export class SetTimeSignatureCommand implements Command {
       moveToSections(score, bounds, newBounds)
     );
 
-    // Reflow re-bars the events. Chords whose (measure, quant) no longer resolves to ANY valid
-    // anchor are dropped (no phantom chords). Chords whose coordinate still resolves are kept
-    // as-is and may now sit over different music — full global-time re-anchoring that moves them
-    // to follow their original event is a follow-up (#255; needs #237's exact tuplet grid for
-    // robust fractional-position matching).
-    const orphanedIds = findOrphanedChords(score, reflowed);
-    return removeOrphanedChords(reflowed, orphanedIds);
+    // An unmetered score keeps its bar lines, and so its chords keep their places.
+    return this.newSignature === 'none' ? reflowed : moveChordsWithBarlines(score, reflowed);
   }
 
   undo(score: Score): Score {

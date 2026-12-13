@@ -314,6 +314,71 @@ describe('MusicXML round trip — synthetic fixtures', () => {
     expect(project(imported)).toEqual(project(normalized));
   });
 
+  it.each([
+    ...['C7b9', 'C7#9', 'C7b5', 'C7#11', 'C7b13', 'C7b9b13', 'C7#5#9', 'C9b5', 'C13b9', 'C6b5'],
+    ...['C7sus4', 'C9sus4', 'C13sus4', 'C7b9sus4', 'Cmaj7sus4', 'Csus4add9'],
+    ...['Cmaj9', 'Cmaj13', 'Cmaj7#5', 'Cmaj7#11', 'Cmaj9b5', 'Cmmaj7', 'Cmmaj9', 'Caug7'],
+    ...['Cadd9', 'Cmadd9', 'C69', 'Cm69', 'C7add13', 'Cm7add11', 'Caugadd9', 'Cm11', 'Cm9b5'],
+    ...['Cm#5', 'Cdim7', 'F##m7b5', 'Bb7b9/Ab', 'Ebbmaj7/Bbb'],
+  ])('brings %s back as it was', (symbol) => {
+    const { xml, imported, warnings, again } = roundTrip(
+      score({ chords: [[0, 0, symbol]] }, { clef: 'treble', measures: [[ev('C4:w')]] })
+    );
+    expect(warnings).toEqual([]);
+    expect(imported.chordTrack?.map((c) => c.symbol)).toEqual([symbol]);
+    expect(again).toBe(xml);
+  });
+
+  const hidden = (value: number, alter: number, type: string) =>
+    `<degree print-object="no"><degree-value>${value}</degree-value><degree-alter>${alter}</degree-alter><degree-type>${type}</degree-type></degree>`;
+
+  it.each([
+    // symbol, the name the file gives it, and what stands after the root
+    ['Cmaj7', '7M', '<kind text="7M">major-seventh</kind>'],
+    ['Cdim', 'º', '<kind text="º">diminished</kind>'],
+    ['Cm7b5', 'm7(b5)', '<kind text="m7(b5)">half-diminished</kind>'],
+    ['Csus4', '4', '<kind text="4">suspended-fourth</kind>'],
+    ['C', 'maj', '<kind text="maj">major</kind>'],
+    ['C7b9', '7(b9)', `<kind text="7(b9)">dominant</kind>${hidden(9, -1, 'alter')}`],
+    [
+      'C7b9',
+      '7',
+      `<kind text="7">dominant</kind>${hidden(9, -1, 'alter')}`.replace(/ print.*?"no"/, ''),
+    ],
+    [
+      'C7sus4/G',
+      '7(4)',
+      `<kind text="7(4)">dominant</kind><bass><bass-step>G</bass-step></bass>${hidden(4, 0, 'add')}${hidden(3, 0, 'subtract')}`,
+    ],
+    // What the exporter writes of its own accord need not be kept
+    ['C7b9', undefined, `<kind text="7b9">dominant</kind>${hidden(9, -1, 'alter')}`],
+    ['C', undefined, '<kind text="">major</kind>'],
+  ])('keeps the name a file gives %s: %s', (symbol, kindText, rest) => {
+    const harmony = `<harmony><root><root-step>C</root-step></root>${rest}</harmony>`;
+    const file = generateMusicXML(
+      score({ chords: [[0, 0, 'C']] }, { clef: 'treble', measures: [[ev('C4:w')]] })
+    ).replace(/<harmony>[^]*<\/harmony>/, harmony);
+
+    const imported = parseMusicXML(file);
+    if (!imported.ok) throw new Error(imported.error);
+    expect(imported.warnings).toEqual([]);
+    expect(imported.score.chordTrack).toEqual([
+      { id: expect.any(String), measure: 0, quant: 0, symbol, ...(kindText && { kindText }) },
+    ]);
+    const exported = generateMusicXML(imported.score).replace(/>\s+</g, '><');
+    expect(exported).toContain(harmony);
+  });
+
+  it('keeps the name of a chord it has to simplify', () => {
+    const file = generateMusicXML(
+      score({ chords: [[0, 0, 'C7']] }, { clef: 'treble', measures: [[ev('C4:w')]] })
+    ).replace('text="7"', 'text="7alt"');
+
+    const imported = parseMusicXML(file);
+    expect(imported.warnings).toEqual(['Chord symbol "C7alt" was simplified to "C7" (bar 1)']);
+    expect(imported.ok && generateMusicXML(imported.score)).toBe(file);
+  });
+
   it('round-trips metadata fields', () => {
     const { imported } = roundTrip(fixtures['metadata round trip']);
     expect(imported.metadata).toEqual({

@@ -178,15 +178,24 @@ The exporter writes the same bar lines: `light-heavy` and `heavy-light` for the 
 | `major-sixth` / `minor-sixth` | `C6` / `Cm6` | | `power` | `C5` |
 
 `<root-alter>` and `<bass>` give `Bb`, `F#` and `C/E`; `<degree>` adds `add9`, `#5`, `b9` and
-so on. `none` (N.C.) has no entry; `other` uses the `text` attribute; Neapolitan, Tristan and
-the other special kinds are dropped (warning), as are functional (`<function>` / `<numeral>`)
-symbols. The chord parser has a finite vocabulary: a spelling it does not know is simplified
-rather than lost — first without its added tones, then without its bass, then to the nearest
-kind it holds (`major-ninth` / `-11th` / `-13th` become `maj7`, since the parser reads `maj9`
-as a dominant ninth) — with a warning naming both spellings. Symbols anchor on the beat they
-stand at (or `<offset>` points at) when any staff starts a note or rest there, the same rule the
-editor uses; one that lands inside every staff's notes moves back to the nearest such start
-(warning), and the first symbol wins when two land on the same beat.
+so on, and a fourth or second with the third subtracted gives `sus4` / `sus2`. `none` (N.C.) has
+no entry; `other` uses the `text` attribute; Neapolitan, Tristan and the other special kinds are
+dropped (warning), as are functional (`<function>` / `<numeral>`) symbols. The chord parser has a
+finite vocabulary: a chord it does not know is simplified rather than lost — to its kind without
+the degrees, and `major-11th` to `maj9` — with a warning naming both spellings.
+
+The `text` of a `<kind>` is how the file writes the chord (`7M` for `major-seventh`). It is kept
+beside the symbol (`ChordSymbol.kindText`) when it is not the symbol's own suffix. In a file without
+degrees it may also say more than the kind: `7(b9)` on `dominant` gives `C7b9`. Where it names
+another chord than the kind does, the kind counts, with a warning.
+
+Export always writes `text`: the one kept from the file, or the suffix RiffScore shows. The degrees
+that the text names already get `print-object="no"`, so that a reader does not print them twice.
+
+Symbols stand on the beat they are written at (or `<offset>` points at), also inside a held note;
+export writes such a symbol with an `<offset>` again. One after the last note of its bar moves back
+to that note (warning), and the first symbol wins when two land on the same beat (warning, unless
+they are the same).
 
 ---
 

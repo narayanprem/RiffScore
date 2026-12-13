@@ -1,10 +1,11 @@
 /**
  * What an ABC or MusicXML export leaves out, in words a person can act on.
  *
- * Both formats write a chord symbol in front of a note or rest, one symbol to a beat. MusicXML
- * can only name a chord it can describe by root and kind, and ABC cannot write one that holds a
- * double quote. A symbol that falls outside that is not written. The export still succeeds;
- * this says what is missing from it, so that nothing is left out in silence.
+ * Both formats write a chord symbol in front of a note or rest, one symbol to a beat, and only
+ * MusicXML can say that it stands later, inside a held note. MusicXML can only name a chord it can
+ * describe by root and kind, and ABC cannot write one that holds a double quote. A symbol that
+ * falls outside that is not written. The export still succeeds; this says what is missing from it,
+ * so that nothing is left out in silence.
  *
  * @tested src/__tests__/ScoreAPI.chordExport.test.tsx
  */
@@ -23,7 +24,8 @@ export const exportWarnings = (score: Score, format: 'abc' | 'musicxml'): string
   for (const chord of new Set(score.chordTrack ?? [])) {
     const what = `Chord symbol "${chord.symbol}" in bar ${toDisplayMeasureNumber(chord.measure)}`;
     if (unplaced.has(chord)) {
-      warnings.push(`${what} is not on the start of a note or rest and was left out`);
+      const place = format === 'abc' ? 'on the start of' : 'over';
+      warnings.push(`${what} is not ${place} a note or rest and was left out`);
     } else if (displaced.has(chord)) {
       warnings.push(`${what} shares its beat with a later chord symbol and was left out`);
     } else if (format === 'musicxml' && !canWriteHarmony(chord.symbol)) {
