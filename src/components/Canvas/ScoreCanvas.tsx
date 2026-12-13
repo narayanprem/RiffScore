@@ -423,6 +423,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     score,
     selectionEngine,
     dispatch,
+    editable: chordEditable,
   });
   const chordTrackHook = externalChordTrack ?? internalChordTrackHook;
 
@@ -1272,9 +1273,11 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       {interactive && (
         <>
           <span id={instructionsId} className="riff-sr-only">
-            Use arrow keys to navigate notes and change pitch. Tab moves between score sections.
-            Press Enter to edit a chord, or Escape to leave it. Toolbar controls provide durations,
-            undo and playback.
+            Use arrow keys to navigate notes and change pitch. Tab moves between score sections.{' '}
+            {chordEditable
+              ? 'Press Enter to edit a chord, or Escape to leave it.'
+              : 'Press Escape to leave a chord.'}{' '}
+            Toolbar controls provide durations, undo and playback.
           </span>
           <span className="riff-sr-only" role="status" aria-live="polite" aria-atomic="true">
             {(() => {

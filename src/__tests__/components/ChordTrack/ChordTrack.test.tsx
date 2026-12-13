@@ -797,6 +797,12 @@ describe('ChordTrack', () => {
         expect(clipHitBand([15], 40)).toEqual({ y: -17, height: 37 });
       });
 
+      it('widens to symbols in a large font, and still yields to the notes', () => {
+        // Half-height 0.6 * 60 = 36: band 4..76, note 70 reaches up to 62
+        expect(clipHitBand([], 40, 60)).toEqual({ y: -36, height: 72 });
+        expect(clipHitBand([70], 40, 60)).toEqual({ y: -36, height: 58 });
+      });
+
       it('collapses instead of covering notes that leave no room', () => {
         // Band 20..60, note 30 reaches down to 38, note 45 reaches up to 37
         expect(clipHitBand([30, 45], 40)).toEqual({ y: -2, height: 0 });

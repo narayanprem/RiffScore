@@ -158,7 +158,7 @@ export const useDragToSelect = ({
       const target = e.target as HTMLElement;
       if (
         target.closest(
-          '[data-note-hit-area], [data-interactive], .Rest, .riff-ChordTrack, .riff-MetadataTrack, .riff-footer'
+          '[data-note-hit-area], [data-interactive], .Rest, .riff-ChordTrack:not(.riff-ChordTrack--readonly), .riff-MetadataTrack, .riff-footer'
         )
       ) {
         return; // Clicked on a note, don't start drag selection

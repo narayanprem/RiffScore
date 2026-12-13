@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `interaction.enableMidi`, changeable at run time: with `false` an editor never asks the browser for MIDI access.
 - `interaction.enableAudio`, changeable at run time: with `false` one view makes no sound (clicks, entry, arrow keys, MIDI input, playback) and Tone.js is never loaded, for hosts that play the music themselves.
 - `api.setEntry({ duration?, dotted? })` sets the length and the dot of the next note entered by click, Enter or MIDI, so a host can bring its own toolbar; the score and the selection stay as they are.
+- `chord.editable: false` draws the chord symbols without letting clicks or keys edit them in that view, for a host that owns the chord names; the API and `loadScore` still change them.
 - `api.replaceMeasures()` puts externally prepared measures into one staff as a single undoable step, validated and all-or-nothing; `api.getRevision()` lets a caller have it refused when the score changed in the meantime. Adds the `measure-replacement` extension capability.
 - View-only `annotations` for short notehead labels and ordered, staff-scoped text rows, with synchronized horizontal spacing and content-aware scroll/page/print layout.
 - Headless written-pitch/key queries and the `score-annotations` extension capability.
@@ -54,6 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A click on the stem, flag, accidental or dot of a note no longer leaves the note hanging on the mouse, where the next move (or the next tap on a touch screen) changed its pitch.
 - A long press on the score in Safari on an iPad or iPhone selects the note instead of opening the menu for text.
 - A note without room in the last bar opens a new one only at the end of the score, and only if a bar can hold it. A note clicked in between two notes went into a new bar although its ghost was crossed out, and one longer than a whole bar (a whole note in 3/4) left an empty bar behind; its ghost under the mouse is now crossed out too.
+- A click on a chord symbol that chord recognition owns, or on the lower edge of any symbol in a large `chord.display.font`, no longer enters a high note in the bar below it.
+- Enter on a selected chord symbol always opens its input; after the pointer had come onto the score or left it, the key could enter the note at the entry cursor, or do nothing, instead.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

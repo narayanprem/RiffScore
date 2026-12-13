@@ -263,6 +263,8 @@ export interface EditorConfig {
     minY: number;
     /** Half-height of the chord track's hit band, centred on the track baseline */
     hitBandHalfHeight: number;
+    /** Half-height the hit band has at least, as a share of the symbols' font size */
+    hitBandTextShare: number;
     /** Vertical gap kept between the hit band's edge and a notehead's hit area */
     noteHitGap: number;
   };
@@ -1167,6 +1169,11 @@ export interface RiffScoreConfig {
 
   /** Chord track configuration */
   chord?: {
+    /**
+     * Let clicks and keys add, change and delete chord symbols in this view. False draws them as
+     * they are stored; the API and `loadScore` still change them. Defaults to true.
+     */
+    editable?: boolean;
     /** When enabled, note recognition owns the chord track, including API/export output. */
     recognition?: ChordRecognitionConfig;
     /** Display notation preferences */
@@ -1209,6 +1216,7 @@ export const DEFAULT_RIFF_CONFIG: RiffScoreConfig = {
     measureCount: 4,
   },
   chord: {
+    editable: true,
     display: DEFAULT_CHORD_DISPLAY,
     playback: DEFAULT_CHORD_PLAYBACK,
   },

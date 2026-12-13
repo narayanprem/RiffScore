@@ -68,6 +68,7 @@ interface RiffScoreConfig {
     musicxml?: string;       // MusicXML text to import as the initial score (abc wins when both are given)
   };
   chord?: {
+    editable?: boolean;        // Let clicks and keys edit the symbols (the API always can)
     recognition?: { enabled: boolean; staffIndex?: number; includeBass?: boolean };
     display?: {
       visible?: boolean;
@@ -104,6 +105,7 @@ interface RiffScoreConfig {
 | `score.measureCount` | `4` |
 | `score.abc` | — |
 | `score.musicxml` | — |
+| `chord.editable` | `true` |
 | `chord.display.notation` | `'letter'` |
 | `chord.display.useSymbols` | `false` |
 | `chord.playback.enabled` | `true` |
@@ -361,6 +363,17 @@ An imported file that names no tempo gives a score without `bpm`. The toolbar sh
 ```
 
 Available notations: `'letter'` (default), `'roman'`, `'nashville'`, `'fixedDo'`, `'movableDo'`
+
+### Display-Only Symbols
+
+```tsx
+// Draw the symbols, but open no input on a click or key
+<RiffScore config={{
+  chord: { editable: false }
+}} />
+```
+
+A click on a symbol then clears the selection, as one on the empty canvas does; the arrow keys still select symbols. The host changes them through the API or `loadScore`, and undo covers those changes like any other. Recognized symbols are always display-only.
 
 ### Playback Settings
 

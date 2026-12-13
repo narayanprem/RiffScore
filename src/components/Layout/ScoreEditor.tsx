@@ -226,6 +226,7 @@ const ScoreEditorBody = ({
     score,
     selectionEngine,
     dispatch,
+    editable: chordEditable,
   });
 
   useScoreInteraction({
@@ -387,7 +388,10 @@ const ScoreEditorBody = ({
       showChordSymbols: chordDisplay?.visible !== false,
     },
     { handleTitleCommit: titleEditor.commit },
-    { navigateAndEdit: handleChordTabNavigate, escapeToNotes: handleChordEscapeToNotes },
+    {
+      navigateAndEdit: chordEditable ? handleChordTabNavigate : undefined,
+      escapeToNotes: handleChordEscapeToNotes,
+    },
     { toggleScoreSetup: () => toolbarRef.current?.toggleScoreSetup(), toggleFullscreen }
   );
 

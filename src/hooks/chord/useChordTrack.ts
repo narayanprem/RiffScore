@@ -41,6 +41,9 @@ export interface UseChordTrackProps {
 
   /** Command dispatcher for score mutations */
   dispatch: (command: Command) => void;
+
+  /** Whether symbols can be edited (default true); an open edit is dropped once they cannot */
+  editable?: boolean;
 }
 
 /**
@@ -187,12 +190,17 @@ export const useChordTrack = ({
   score,
   selectionEngine,
   dispatch,
+  editable = true,
 }: UseChordTrackProps): UseChordTrackReturn => {
   // ─────────────────────────────────────────────────────────────────────────────
   // 1. Local Editing State
   // ─────────────────────────────────────────────────────────────────────────────
 
   const [editingState, setEditingState] = useState<ChordTrackEditingState>(INITIAL_EDITING_STATE);
+
+  // An edit left open when the symbols become display-only is dropped, not just hidden: it would
+  // open again with them. Adjusted during render, so no frame shows it.
+  if (!editable && editingState.editingChordId) setEditingState(INITIAL_EDITING_STATE);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 2. Subscribe to SelectionEngine

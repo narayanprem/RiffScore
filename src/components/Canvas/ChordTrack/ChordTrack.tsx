@@ -34,7 +34,7 @@ interface MeasurePosition {
 }
 
 interface ChordTrackProps {
-  /** Automatically recognized symbols are display-only. */
+  /** False for display-only symbols (`chord.editable`, or recognition owns them) */
   editable?: boolean;
   fontSize?: number;
   /** Array of chord symbols to render */
@@ -186,13 +186,19 @@ function xToNearestPosition(
  * in page view the band is pinned inside the system's reserved headroom, so the band yields to
  * the notes instead: a note intruding from below clips the bottom edge, one intruding from above
  * clips the top edge, and notes clear of the band leave it untouched. `noteYs` are notehead
- * centres in the track's coordinate space.
+ * centres in the track's coordinate space. Symbols in a large `fontSize` widen the band: a click
+ * on the part of one outside it would enter a note in the bar below.
  */
-export function clipHitBand(noteYs: number[], trackY: number): { y: number; height: number } {
-  const { hitBandHalfHeight, noteHitGap } = CONFIG.chordTrack;
+export function clipHitBand(
+  noteYs: number[],
+  trackY: number,
+  fontSize = 20
+): { y: number; height: number } {
+  const { hitBandHalfHeight, hitBandTextShare, noteHitGap } = CONFIG.chordTrack;
+  const halfHeight = Math.max(hitBandHalfHeight, fontSize * hitBandTextShare);
   const clearance = LAYOUT.HIT_AREA.HEIGHT / 2 + noteHitGap;
-  let top = trackY - hitBandHalfHeight;
-  let bottom = trackY + hitBandHalfHeight;
+  let top = trackY - halfHeight;
+  let bottom = trackY + halfHeight;
 
   for (const noteY of noteYs) {
     const noteTop = noteY - clearance;
@@ -294,16 +300,17 @@ export const ChordTrack = memo(function ChordTrack({
     [layout, pageNoteYs]
   );
 
-  const hitBand = useMemo(() => clipHitBand(noteYs, trackY), [noteYs, trackY]);
+  const hitBand = useMemo(() => clipHitBand(noteYs, trackY, fontSize), [noteYs, trackY, fontSize]);
 
   // Compute cursor style based on hover state and meta key
   // Using useMemo instead of useEffect to avoid synchronous setState in effect
   const computedCursorStyle = useMemo(() => {
+    if (!editable) return 'default';
     if (hoveredChordId) {
       return isMetaKeyHeld ? 'pointer' : 'text';
     }
     return cursorStyle;
-  }, [isMetaKeyHeld, hoveredChordId, cursorStyle]);
+  }, [editable, isMetaKeyHeld, hoveredChordId, cursorStyle]);
 
   const handleTrackClick = useCallback(
     (e: React.MouseEvent<SVGRectElement>) => {
@@ -399,29 +406,28 @@ export const ChordTrack = memo(function ChordTrack({
 
   return (
     <g
-      className="riff-ChordTrack"
+      className={`riff-ChordTrack${editable ? '' : ' riff-ChordTrack--readonly'}`}
       data-testid="chord-track"
       transform={`translate(0, ${trackY})`}
       role="region"
       aria-label="Chord symbols"
-      style={{
-        cursor: editable ? computedCursorStyle : 'default',
-        pointerEvents: editable ? undefined : 'none',
-      }}
+      style={{ cursor: computedCursorStyle }}
     >
-      {/* Hit area for clicks (clipped so it never covers a note's hit area) */}
+      {/* Hit area for clicks (clipped so it never covers a note's hit area). Display-only symbols
+          keep it without its click handlers: a click there is one on the empty canvas, where
+          without the area it would enter a note in the bar below. */}
       <rect
         className="riff-ChordTrack__hitArea"
         data-testid="chord-track-hit-area"
-        data-interactive="true"
+        data-interactive={editable || undefined}
         x={0}
         y={hitBand.y}
         width={trackWidth}
         height={hitBand.height}
         fill="transparent"
         style={{ cursor: computedCursorStyle }}
-        onMouseDown={handleMouseDown}
-        onClick={handleTrackClick}
+        onMouseDown={editable ? handleMouseDown : undefined}
+        onClick={editable ? handleTrackClick : undefined}
         onMouseMove={handleTrackMouseMove}
         onMouseLeave={handleTrackMouseLeave}
       />
@@ -449,7 +455,7 @@ export const ChordTrack = memo(function ChordTrack({
               x={x}
               beatPosition={beatPosition}
               isSelected={selectedChordId === chord.id}
-              isHovered={hoveredChordId === chord.id}
+              isHovered={editable && hoveredChordId === chord.id}
             />
           </g>
         );
