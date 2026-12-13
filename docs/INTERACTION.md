@@ -163,9 +163,9 @@ The editor transitions between the following states:
 | `T` | Toggle Tie | Connects note to next |
 | `↑` / `↓` | Transpose (Step) | Diatonic step |
 | `Shift + ↑` / `↓` | Transpose (Octave) | Octave shift |
-| `-` / `_` | Flat (♭) | |
-| `=` / `+` | Sharp (♯) | |
-| `0` | Natural (♮) | |
+| `-` / `_` | Flat (♭) | Not with `Cmd`, which zooms the page |
+| `=` / `+` | Sharp (♯) | Not with `Cmd`, which zooms the page |
+| `0` | Natural (♮) | Not with `Cmd`, which zooms the page |
 
 ### 🧭 Navigation & Editing
 | Key | Action | Behavior |

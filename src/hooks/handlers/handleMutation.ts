@@ -70,17 +70,19 @@ export const handleMutation = (e: KeyboardEvent, logic: UseScoreLogicGroupedRetu
   }
 
   // ACCIDENTALS
-  if (e.key === '-' || e.key === '_') {
+  // Skip if CMD/CTRL is held (allow browser zoom with CMD/CTRL and +, - or 0)
+  const hasZoomModifier = e.metaKey || e.ctrlKey;
+  if ((e.key === '-' || e.key === '_') && !hasZoomModifier) {
     e.preventDefault();
     handleAccidentalToggle('flat');
     return true;
   }
-  if (e.key === '=' || e.key === '+') {
+  if ((e.key === '=' || e.key === '+') && !hasZoomModifier) {
     e.preventDefault();
     handleAccidentalToggle('sharp');
     return true;
   }
-  if (e.key === '0') {
+  if (e.key === '0' && !hasZoomModifier) {
     e.preventDefault();
     handleAccidentalToggle('natural');
     return true;
