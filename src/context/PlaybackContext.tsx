@@ -6,7 +6,7 @@ import type { InstrumentType } from '@/engines/toneEngine';
 
 function useEditorTransport(chordPlayback?: ChordPlaybackConfig) {
   const { state, engines } = useScoreContext();
-  const [tempo, setTempo] = useState<{ source: number; value: number }>();
+  const [tempo, setTempo] = useState<{ source: number | undefined; value: number }>();
   const [instrument, updateInstrument] = useState<InstrumentType>('bright');
   const instrumentRef = useRef(instrument);
   const setInstrument = (value: InstrumentType): void => {

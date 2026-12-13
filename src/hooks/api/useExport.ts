@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Score } from '@/types';
+import { DEFAULT_RIFF_CONFIG, Score } from '@/types';
 import { generateJSON } from '@/exporters/jsonExporter';
 import { generateABC } from '@/exporters/abcExporter';
 import { generateMusicXML } from '@/exporters/musicXmlExporter';
@@ -36,7 +36,12 @@ export function useExport(score: Score, bpm: number) {
         case 'json':
           return generateJSON(score);
         case 'abc':
-          return generateABC(score, bpm);
+          // `bpm` is the toolbar's, which shows the default for a score that has no tempo. That
+          // default is not the score's; a tempo somebody chose there is written.
+          return generateABC(
+            score,
+            score.bpm || bpm !== DEFAULT_RIFF_CONFIG.score.bpm ? bpm : undefined
+          );
         case 'musicxml':
           return generateMusicXML(score);
       }

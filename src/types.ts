@@ -514,7 +514,8 @@ export interface Score {
    */
   timeSymbol?: boolean;
   keySignature: string; // Shared across staves (e.g., 'C', 'G')
-  bpm: number;
+  /** Quarter notes per minute. Absent when the music names no tempo: it is then played at 120. */
+  bpm?: number;
   staves: Staff[];
 
   /** Chord symbols for harmonic annotation (sorted by quant ascending) */

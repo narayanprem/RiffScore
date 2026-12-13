@@ -115,7 +115,8 @@ Each staff keeps its first clef; a later clef change is reported.
 `<divisions>` is honoured wherever it changes. The tempo is the first `<sound tempo="…">` or
 `<metronome>` in the score, converted to quarter notes per minute (`♩. = 60` → 90, `𝅗𝅥 = 60` →
 120; a range such as `120–132` reads its first number), clamped to 30–300 (warning). Later
-tempi are ignored (warning); without any, the default is 120.
+tempi are ignored (warning). Without any, the score has no `bpm`: it plays at 120 and exports
+without a tempo.
 
 ---
 

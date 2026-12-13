@@ -76,6 +76,10 @@ const roundTrip = (original: Score) => {
 const fixtures: Record<string, Score> = {
   ...shortBarScores,
   ...repeatScores,
+  'no tempo': {
+    ...score({}, { clef: 'treble', measures: [[ev('C4:w')]] }),
+    bpm: undefined,
+  },
   'accidentals in G major with cancellation and octave-specific memory': score(
     { keySignature: 'G' },
     {

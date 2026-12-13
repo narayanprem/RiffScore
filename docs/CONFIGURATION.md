@@ -319,6 +319,8 @@ numbers.
 
 `score.bpm` is the score's authoritative tempo: `api.play()` and the exporters use it, and `api.setBpm()` changes it (undoably). The toolbar's tempo input is a *working* tempo (issue #22): it is seeded from `score.bpm` and re-synced whenever the score tempo changes — a loaded or imported score, a melody from the library, `api.setBpm()`, `api.reset()`, undo/redo — but editing it in the toolbar only changes what the toolbar's Play button plays and never writes back to the score, so a practice tempo can differ from the notated one.
 
+An imported file that names no tempo gives a score without `bpm`. The toolbar shows 120 and playback uses it, and the exporters write no tempo until `api.setBpm()` sets one. (The file menu's ABC export writes the toolbar's tempo, so there a working tempo other than 120 is written too.)
+
 ---
 
 ## Chord Configuration

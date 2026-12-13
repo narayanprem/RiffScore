@@ -538,8 +538,8 @@ describe('MusicXML importer — tempo and directions', () => {
     expect(r.warnings).toEqual([]);
   });
 
-  it('defaults to 120 with no tempo, clamps extremes, and keeps the first of several tempi', () => {
-    expect(ok(tune(note('C4', 'whole'))).bpm).toBe(120);
+  it('invents no tempo, clamps extremes, and keeps the first of several tempi', () => {
+    expect('bpm' in ok(tune(note('C4', 'whole')))).toBe(false);
     const fast = parseMusicXML(tune('<sound tempo="400"/>' + note('C4', 'whole')));
     expect(fast.ok && fast.score.bpm).toBe(300);
     expect(fast.warnings).toEqual(['Tempo 400 BPM is out of range; clamped to 300 (bar 1)']);

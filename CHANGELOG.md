@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ABC export writes rests for a pickup or unmetered bar that one voice leaves empty, so the voice's later bars and chord symbols stay in their own bars. MusicXML export writes every bar of the longest staff instead of stopping at the top staff's last bar, a pickup the top staff leaves empty lasts as long as the other staves' instead of a whole bar, and a pickup only a lower staff marks is still written as one.
 - Export no longer fails on a score whose `metadata` has no title.
 - MusicXML and ABC import keep every bar that is shorter than the meter at its length, not only a pickup, and export no longer fills it with rests: a bar cut in two by a repeat sign, or a last bar that gives back the length of the pickup.
+- A MusicXML or ABC file that names no tempo no longer comes back from export with an invented one. `score.bpm` is now optional and stays absent, and the toolbar and playback use 120 until `setBpm` sets a tempo.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18

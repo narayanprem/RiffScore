@@ -17,7 +17,7 @@ Score {
   timeSignature: string       // "4/4", "3/4", "6/8"
   timeSymbol?: boolean        // Write the meter as its sign: C for "4/4", cut C for "2/2"
   keySignature: string        // "C", "G", "F#", "Bb"
-  bpm: number
+  bpm?: number                // Quarter notes per minute; absent when the music names no tempo
   staves: Staff[]
   chordTrack?: ChordSymbol[]  // Sorted by position ascending
   repeatSigns?: RepeatSign[]  // Sorted by measure; at most one start and one end on a measure
