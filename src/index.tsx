@@ -46,6 +46,7 @@ export type {
   ChordPlaybackConfig,
   ChordRecognitionConfig,
   EngravingConfig,
+  ScreenReaderConfig,
   TupletConfig,
   InteractionPolicy,
   InteractionConfig,

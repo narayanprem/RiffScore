@@ -24,6 +24,7 @@ import Portal from '@components/Layout/Portal';
 import EditorFooter from '@components/Layout/EditorFooter';
 import type {
   EngravingConfig,
+  ScreenReaderConfig,
   ScoreViewConfig,
   TupletConfig,
   ChordDisplayConfig,
@@ -77,6 +78,7 @@ interface ScoreEditorContentProps {
   scrollPadding?: { top?: number; bottom?: number };
   view?: ScoreViewConfig;
   engraving?: EngravingConfig;
+  screenReader?: ScreenReaderConfig;
   tuplet?: TupletConfig;
   chordDisplay?: ChordDisplayConfig;
   chordPlayback?: ChordPlaybackConfig;
@@ -111,6 +113,7 @@ const ScoreEditorBody = ({
   scoreTitleOffset,
   scrollPadding,
   engraving,
+  screenReader,
   view,
   tuplet,
   chordDisplay,
@@ -527,6 +530,7 @@ const ScoreEditorBody = ({
               view={view}
               bounds={viewportOptions?.bounds}
               engraving={engraving}
+              screenReader={screenReader}
               tuplet={tuplet}
               showScoreTitle={showScoreTitle}
               showGhostNotes={showGhostNotes}

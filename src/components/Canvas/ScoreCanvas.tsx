@@ -34,6 +34,7 @@ import type {
   ScoreViewConfig,
   ScoreBounds,
   EngravingConfig,
+  ScreenReaderConfig,
   ChordDisplayConfig,
   TupletConfig,
 } from '@/types';
@@ -76,6 +77,7 @@ interface ScoreCanvasProps {
   view?: ScoreViewConfig;
   bounds?: ScoreBounds;
   engraving?: EngravingConfig;
+  screenReader?: ScreenReaderConfig;
   tuplet?: TupletConfig;
   showScoreTitle?: boolean;
   showGhostNotes?: boolean;
@@ -125,6 +127,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   interactive = true,
   scale: requestedScale,
   engraving,
+  screenReader,
   view,
   bounds,
   tuplet,
@@ -151,6 +154,7 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
 }) => {
   const { theme } = useTheme();
   const instructionsId = useId();
+  const hasInstructions = interactive && screenReader?.instructions !== '';
 
   // Consume Score Context (Grouped API)
   const ctx = useScoreContext();
@@ -1219,31 +1223,38 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       onDoubleClickCapture={interactive ? undefined : (event) => event.stopPropagation()}
       onPointerDownCapture={interactive ? undefined : (event) => event.stopPropagation()}
       role={interactive ? 'application' : 'region'}
-      aria-label={`${score.title || 'Untitled'} ${interactive ? 'score editor' : 'score'}`}
-      aria-describedby={interactive ? instructionsId : undefined}
+      aria-label={
+        screenReader?.label ??
+        `${score.title || 'Untitled'} ${interactive ? 'score editor' : 'score'}`
+      }
+      aria-describedby={hasInstructions ? instructionsId : undefined}
       tabIndex={0}
       onMouseEnter={() => interactive && onHoverChange(true)}
       onMouseLeave={() => interactive && onHoverChange(false)}
     >
-      {interactive && (
-        <>
-          <span id={instructionsId} className="riff-sr-only">
-            Use arrow keys to navigate notes and change pitch. Tab moves between score sections.
-            Press Enter to edit a chord, or Escape to leave it. Toolbar controls provide durations,
-            undo and playback.
-          </span>
-          <span className="riff-sr-only" role="status" aria-live="polite" aria-atomic="true">
-            {(() => {
-              const staff = sourceScore.staves[selection.staffIndex ?? 0];
-              const measure = staff?.measures[selection.measureIndex ?? 0];
-              const event = measure?.events.find((event) => event.id === selection.eventId);
-              const note = event?.notes.find((note) => note.id === selection.noteId);
-              return event
-                ? `Measure ${(selection.measureIndex ?? 0) + 1}, staff ${(selection.staffIndex ?? 0) + 1}, ${event.isRest ? 'rest' : (note?.pitch ?? event.notes.map((note) => note.pitch).join(', '))}, ${event.dotted ? 'dotted ' : ''}${event.duration}`
-                : 'No note selected';
-            })()}
-          </span>
-        </>
+      {hasInstructions && (
+        <span id={instructionsId} className="riff-sr-only">
+          {screenReader?.instructions ?? (
+            <>
+              Use arrow keys to navigate notes and change pitch. Tab moves between score sections.
+              Press Enter to edit a chord, or Escape to leave it. Toolbar controls provide
+              durations, undo and playback.
+            </>
+          )}
+        </span>
+      )}
+      {interactive && screenReader?.announceSelection !== false && (
+        <span className="riff-sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {(() => {
+            const staff = sourceScore.staves[selection.staffIndex ?? 0];
+            const measure = staff?.measures[selection.measureIndex ?? 0];
+            const event = measure?.events.find((event) => event.id === selection.eventId);
+            const note = event?.notes.find((note) => note.id === selection.noteId);
+            return event
+              ? `Measure ${(selection.measureIndex ?? 0) + 1}, staff ${(selection.staffIndex ?? 0) + 1}, ${event.isRest ? 'rest' : (note?.pitch ?? event.notes.map((note) => note.pitch).join(', '))}, ${event.dotted ? 'dotted ' : ''}${event.duration}`
+              : 'No note selected';
+          })()}
+        </span>
       )}
       {/* Page View Rendering - Separate SVG per page */}
       {isPageView && (
