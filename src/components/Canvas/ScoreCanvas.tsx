@@ -381,6 +381,8 @@ const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     scale: pointerScale * (isPageView ? pageLayout.staffScale : 1),
     selection,
     onUpdatePitch: (m: number, e: string, n: string, p: string) => updateNotePitch(m, e, n, p),
+    onPitchDragStart: ctx.historyAPI.begin,
+    onPitchDragEnd: () => ctx.historyAPI.commit('Drag Pitch'),
     onSelectNote: (
       measureIndex: number | null,
       eventId: string | null,

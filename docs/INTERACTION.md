@@ -94,6 +94,9 @@ The editor transitions between the following states:
     -   **Audio**: Plays the note(s).
     -   **Modifier**: `Cmd/Ctrl+Click` toggles multi-selection.
     -   **Modifier**: `Shift+Click` selects a range (extends independently per affected staff).
+4.  **Drag (Existing Note)**:
+    -   **Moves** the selected notes up or down by staff step while the mouse is held.
+    -   **Undo**: The whole drag is one undo step.
 
 ### B. Drag-to-Select (Lasso)
 *Designed for efficient multi-selection.*

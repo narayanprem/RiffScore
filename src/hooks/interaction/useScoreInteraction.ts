@@ -23,6 +23,8 @@ interface UseScoreInteractionProps {
   scoreRef: React.MutableRefObject<Score>;
   selection: Selection;
   onUpdatePitch: (measureIndex: number, eventId: string, noteId: string, newPitch: string) => void;
+  onPitchDragStart?: () => void; // Before the first pitch change of a drag
+  onPitchDragEnd?: () => void; // Once after it, however the drag ends
   onSelectNote: (
     measureIndex: number | null,
     eventId: string | null,
@@ -34,11 +36,21 @@ interface UseScoreInteractionProps {
   ) => void;
 }
 
+/**
+ * Hook to select notes by pressing them and to change their pitch by dragging.
+ *
+ * Moves are reported through `onUpdatePitch` only where they change a pitch, between one
+ * `onPitchDragStart` and one `onPitchDragEnd`, so the caller can make the drag one undo step.
+ *
+ * @tested src/__tests__/RiffScore.pitchDrag.test.tsx
+ */
 export const useScoreInteraction = ({
   scoreRef,
   scale = 1,
   selection,
   onUpdatePitch,
+  onPitchDragStart,
+  onPitchDragEnd,
   onSelectNote,
 }: UseScoreInteractionProps) => {
   const [dragState, setDragState] = useState<DragState>({
@@ -52,6 +64,24 @@ export const useScoreInteraction = ({
     staffIndex: 0,
     initialPitches: new Map(),
   });
+
+  // Staff steps the dragged notes have moved so far. A ref, as several mouse moves can arrive
+  // before the next render.
+  const appliedSteps = useRef(0);
+  const isChangingPitch = useRef(false);
+
+  const endPitchDrag = useCallback(() => {
+    if (!isChangingPitch.current) return;
+    isChangingPitch.current = false;
+    onPitchDragEnd?.();
+  }, [onPitchDragEnd]);
+
+  // A view can unmount in the middle of a drag while the session it edits lives on.
+  const endPitchDragRef = useRef(endPitchDrag);
+  useEffect(() => {
+    endPitchDragRef.current = endPitchDrag;
+  }, [endPitchDrag]);
+  useEffect(() => () => endPitchDragRef.current(), []);
 
   const mouseDownTime = useRef<number>(0);
   const CLICK_THRESHOLD = 200; // ms to distinguish click from drag
@@ -83,6 +113,7 @@ export const useScoreInteraction = ({
       } = params;
 
       mouseDownTime.current = Date.now();
+      appliedSteps.current = 0;
 
       // Capture initial pitches
       const initialPitches = new Map<string, string>();
@@ -157,16 +188,27 @@ export const useScoreInteraction = ({
       const stepHeight = CONFIG.lineHeight / 2; // e.g. 5px
       const steps = Math.round(deltaY / stepHeight);
 
-      if (steps === 0) return;
+      if (steps === appliedSteps.current) return;
+      const previousSteps = appliedSteps.current;
+      appliedSteps.current = steps;
 
       // Get proper context from score
       const currentScore = scoreRef.current;
       const currentStaff = currentScore?.staves?.[dragState.staffIndex];
       const keySignature = currentStaff?.keySignature || 'C';
+      // Back at the start a note gets its own pitch again, even one outside the key.
+      const pitchAfter = (start: string, moved: number): string =>
+        moved === 0 ? start : movePitchVisual(start, moved, keySignature, PIANO_RANGE);
 
       // Perform bulk update - use dragState context for same-event drags
       dragState.initialPitches.forEach((pStart: string, noteIdStr: string) => {
-        const newP = movePitchVisual(pStart, steps, keySignature, PIANO_RANGE);
+        const newP = pitchAfter(pStart, steps);
+        if (newP === pitchAfter(pStart, previousSteps)) return; // at the end of the range
+
+        if (!isChangingPitch.current) {
+          isChangingPitch.current = true;
+          onPitchDragStart?.();
+        }
 
         // Check if this is a multi-event selection by looking at selection state
         // If selection contains notes from different events, use selection to find context
@@ -190,7 +232,7 @@ export const useScoreInteraction = ({
         // Update local state just for the primary dragged note for smoothness (if tracked)
         const primaryStart =
           dragState.initialPitches.get(String(dragState.noteId)) || dragState.startPitch;
-        const newPrimary = movePitchVisual(primaryStart, steps, keySignature, PIANO_RANGE);
+        const newPrimary = pitchAfter(primaryStart, steps);
         if (newPrimary !== dragState.currentPitch) {
           setDragState((prev) => ({ ...prev, currentPitch: newPrimary }));
         }
@@ -204,20 +246,24 @@ export const useScoreInteraction = ({
         // Click handled elsewhere
       }
 
+      endPitchDrag();
       setDragState((prev) => ({ ...prev, active: false }));
       document.body.style.cursor = 'default';
     };
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
+    // Another window can take the release, which then never arrives here.
+    window.addEventListener('blur', handleMouseUp);
     document.body.style.cursor = 'ns-resize';
 
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('blur', handleMouseUp);
       document.body.style.cursor = 'default';
     };
-  }, [dragState, scoreRef, onUpdatePitch, selection, scale]);
+  }, [dragState, scoreRef, onUpdatePitch, onPitchDragStart, endPitchDrag, selection, scale]);
 
   return {
     dragState,
