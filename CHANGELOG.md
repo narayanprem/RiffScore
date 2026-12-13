@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - ABC export writes rests for a pickup or unmetered bar that one voice leaves empty, so the voice's later bars and chord symbols stay in their own bars. MusicXML export writes every bar of the longest staff instead of stopping at the top staff's last bar, a pickup the top staff leaves empty lasts as long as the other staves' instead of a whole bar, and a pickup only a lower staff marks is still written as one.
 - Export no longer fails on a score whose `metadata` has no title.
 - A click on the stem, flag, accidental or dot of a note no longer leaves the note hanging on the mouse, where the next move (or the next tap on a touch screen) changed its pitch.
+- A long press on the score in Safari on an iPad or iPhone selects the note instead of opening the menu for text.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18
