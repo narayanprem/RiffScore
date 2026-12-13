@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Text that is not a chord no longer deletes the chord it was typed over: Enter and a click elsewhere keep the old chord, as Tab did.
 - Dragging a note to another pitch is one undo step. It used to leave one for every mouse move, also for moves that did not change the pitch.
 - Cmd/Ctrl with `+`, `-` and `0` zooms the page again instead of changing the accidental of the selected notes, and a focused button, link or other control keeps its keys while the pointer rests over a score.
+- Audio works on pages whose Content-Security-Policy forbids workers from `blob:` URLs. There a clicked note never stopped and playback stood still.
 
 
 ## [1.0.0-alpha.18] - 2026-09-18
