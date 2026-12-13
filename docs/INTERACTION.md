@@ -200,6 +200,8 @@ The toolbar implements a **focus trap** to support keyboard-only navigation with
 3. **Escape to Exit**: Pressing `Esc` exits the toolbar and returns focus to the score canvas.
 4. **Focus Restoration**: If a note was previously selected, it remains selected. If no selection exists, the cursor moves to the end of the score.
 
+While the pointer rests over the score, its shortcuts work from the toolbar too, except `Space` and `Enter`, which press the focused button. A focused control outside the editor keeps all its keys.
+
 ### Dropdown Menus
 
 When a dropdown menu opens (File Menu, Melody Library, etc.):

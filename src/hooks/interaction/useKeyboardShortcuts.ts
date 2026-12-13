@@ -48,6 +48,13 @@ interface ViewControlHandlers {
   toggleFullscreen?: () => void;
 }
 
+/** Whether a key pressed while the pointer rests over a score belongs to the focused element. */
+const focusKeepsKey = (key: string, focused: Element | null, editor: Element | null): boolean => {
+  if (!focused || focused.contains(editor)) return false; // the page, or a region around the editor
+  if (!editor?.contains(focused)) return true; // a control of the host, or another score
+  return (key === 'Enter' || key === ' ') && focused.matches('button, a[href], [role="button"]');
+};
+
 export const useKeyboardShortcuts = (
   logic: UseScoreLogicGroupedReturn,
   playback: UsePlaybackReturn,
@@ -126,12 +133,12 @@ export const useKeyboardShortcuts = (
         const isFocused =
           document.activeElement === scoreContainerRef.current ||
           scoreContainerRef.current.contains(document.activeElement);
-        // A hovered editor must not consume shortcuts belonging to another focused score.
-        const focusedScore = document.activeElement?.closest('.riff-ScoreCanvas');
-        if (!isFocused && focusedScore) return;
         if (!isFocused && !isHoveringScoreRef.current) {
           return; // Ignore input if not focused and not hovering
         }
+        // A hovered editor must not consume keys belonging to whatever else has the focus.
+        const editor = scoreContainerRef.current.closest('.riff-ScoreEditor');
+        if (!isFocused && focusKeepsKey(e.key, document.activeElement, editor)) return;
       }
 
       if (e.key === 'Escape') {
