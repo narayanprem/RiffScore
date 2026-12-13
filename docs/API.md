@@ -428,7 +428,7 @@ interface ScoreMetadata {
 - `'score'` — Score mutations
 - `'selection'` — Selection changes
 - `'playback'` — Play/pause state (Pending)
-- `'batch'` — Batch transaction commit. Payload (`BatchEventPayload`): `{ type: 'batch', label?: string, timestamp: number, commands: { type: string, summary?: string }[], affectedMeasures: number[] }`. `label` is the value passed to `commitTransaction(label)` (default `'Batch Action'`); `affectedMeasures` is currently always empty (reserved).
+- `'batch'` — Batch transaction commit. Payload (`BatchEventPayload`): `{ type: 'batch', label?: string, timestamp: number, commands: { type: string, summary?: string }[], affectedMeasures: number[] }`. `label` is the value passed to `commitTransaction(label)` (default `'Batch Action'`); `affectedMeasures` is currently always empty (reserved). Dragging notes to another pitch is a transaction too, labelled `'Drag Pitch'`.
 - `'operation'` — Any API method call (Payload: `Result`)
 - `'error'` — Any API error (Payload: `Result`)
 
