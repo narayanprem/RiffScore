@@ -89,7 +89,7 @@ const PickupIcon: React.FC = () => (
 );
 
 interface MeasureControlsProps {
-  onAddMeasure: () => void; // Callback to add a measure at the end
+  onAddMeasure: () => void; // Callback to add a measure after the selected one (or at the end)
   onRemoveMeasure: () => void; // Callback to remove the selected measure (or last measure)
   onTogglePickup: () => void; // Callback to toggle pickup measure state
   isPickup?: boolean; // Whether the current measure is a pickup measure

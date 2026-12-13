@@ -254,6 +254,9 @@ export const useScoreLogic = (
   // Measure Actions: time/key signature, add/remove measures
   const measureActions = useMeasureActions({
     score,
+    selection,
+    selectionEngine,
+    getScore: () => engine.getState(),
     clearSelection,
     setPreviewNote,
     dispatch,
