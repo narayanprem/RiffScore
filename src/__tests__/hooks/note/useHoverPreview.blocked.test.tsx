@@ -31,7 +31,12 @@ const quarter = (id: string, pitch: string): ScoreEvent => ({
   notes: [{ id: `${id}n`, pitch }],
 });
 
-const hoverPreview = (score: Score, hit: HitZone, activeDuration = 'eighth'): PreviewNote | null => {
+const hoverPreview = (
+  score: Score,
+  hit: HitZone,
+  activeDuration = 'eighth',
+  currentQuantsPerMeasure = 64
+): PreviewNote | null => {
   const setPreviewNote = jest.fn();
   const { result } = renderHook(() =>
     useHoverPreview({
@@ -40,7 +45,7 @@ const hoverPreview = (score: Score, hit: HitZone, activeDuration = 'eighth'): Pr
       activeDuration,
       isDotted: false,
       activeAccidental: null,
-      currentQuantsPerMeasure: 64,
+      currentQuantsPerMeasure,
       inputMode: 'NOTE',
     })
   );
@@ -67,6 +72,17 @@ describe('useHoverPreview blocked previews', () => {
     const full = scoreWith([quarter('a', 'C4'), quarter('b', 'D4'), quarter('c', 'E4'), quarter('d', 'F4')]);
     const preview = hoverPreview(full, { type: 'APPEND', index: 4, startX: 90, endX: 110 } as HitZone, 'quarter');
     expect(preview?.blocked).toBe('measure-full');
+  });
+
+  it.each([
+    ['half', 1, undefined],
+    ['whole', 0, 'measure-full'],
+  ])('APPEND of a %s on a full LAST bar overflows only if a bar can hold it', (duration, bar, blocked) => {
+    const full = scoreWith([quarter('a', 'C4'), quarter('b', 'D4'), quarter('c', 'E4')]);
+    full.staves[0].measures.pop();
+    const hit = { type: 'APPEND', index: 3, startX: 90, endX: 110 } as HitZone;
+    const preview = hoverPreview(full, hit, duration, 48);
+    expect([preview?.measureIndex, preview?.blocked]).toEqual([bar, blocked]);
   });
 
   it('a reserved-slot insert in a FULL bar is NOT mislabeled measure-full (#6 — it consumes the slot)', () => {
