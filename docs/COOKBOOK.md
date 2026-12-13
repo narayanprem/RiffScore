@@ -332,6 +332,8 @@ score.rewind(2);  // Jump to measure 2
 ```
 
 > **Note**: First playback may have a brief delay (~1-2s) while Tone.js loads. Subsequent playback is instant.
+>
+> **Content-Security-Policy**: Playback works whether or not the policy allows workers from `blob:` URLs. With `worker-src blob:` its clock runs in a worker, which browsers do not slow down in a background tab. Without it the clock runs on timeouts, and the browser console names the blocked worker.
 
 ---
 

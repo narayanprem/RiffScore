@@ -85,6 +85,24 @@ let toneModuleCache: ToneModule | null = null;
 let toneLoadPromise: Promise<ToneModule> | null = null;
 
 /**
+ * Keeps Tone's clock ticking on pages whose Content-Security-Policy forbids workers from blob
+ * URLs. Tone falls back to timeouts only when creating its worker throws, but browsers report a
+ * blocked one by an `error` event, so a worker made in the same way shows whether that happens.
+ * Other pages keep the worker, which browsers do not slow down in a background tab.
+ */
+const keepClockTicking = (Tone: ToneModule): void => {
+  try {
+    const script = new Blob(['close()'], { type: 'text/javascript' });
+    new Worker(URL.createObjectURL(script)).onerror = () => {
+      const context = Tone.getContext();
+      if (context instanceof Tone.Context) context.clockSource = 'timeout';
+    };
+  } catch {
+    // Creating Tone's own worker threw too, so it has fallen back already.
+  }
+};
+
+/**
  * Dynamically loads Tone.js on first use.
  * Subsequent calls return cached module.
  * Resets promise on failure to allow retry.
@@ -97,6 +115,7 @@ const loadTone = async (): Promise<ToneModule> => {
     toneLoadPromise = import('tone')
       .then((module) => {
         toneModuleCache = module;
+        keepClockTicking(module);
         return module;
       })
       .catch((error) => {
